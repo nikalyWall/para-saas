@@ -67,6 +67,7 @@ import { DocLink } from "./Documents";
 import { Checkout, PlanChoice } from "./Checkout";
 import { defaultApp, type AppRole } from "../lib/app-design";
 import { AppControls, AppPreview } from "./AppBuilder";
+import type { LessonTemplate } from "../lib/site-presets";
 import { useDraft } from "./useDraft";
 import "./builder.css";
 
@@ -74,6 +75,7 @@ type Props = {
   initial: Space;
   annual: boolean;
   initialTab?: string;
+  sample?: LessonTemplate;
   suggested: Plan | null;
 };
 type WindowKind =
@@ -96,7 +98,13 @@ const panels = [
   ["publish", "Сайт", Globe2],
 ] as const;
 
-export function Builder({ initial, initialTab, suggested, annual }: Props) {
+export function Builder({
+  initial,
+  initialTab,
+  suggested,
+  annual,
+  sample,
+}: Props) {
   const ctrl = useDraft(initial);
   const { model: space, draft: s, change } = ctrl;
   const { pilot } = space;
@@ -146,6 +154,7 @@ export function Builder({ initial, initialTab, suggested, annual }: Props) {
       "desktop",
     ),
     [preview, setPreview] = useState(false);
+  const [incoming, receive] = useState<LessonTemplate>();
   const [modal, setModal] = useState<WindowKind>(null),
     [busy, setBusy] = useState(false);
   const [error, warn] = useState(""),
@@ -163,6 +172,7 @@ export function Builder({ initial, initialTab, suggested, annual }: Props) {
   function popup(m: WindowKind) {
     if (!busy) {
       warn("");
+      receive(undefined);
       setModal(m);
     }
   }
@@ -327,6 +337,17 @@ export function Builder({ initial, initialTab, suggested, annual }: Props) {
   }
   useEffect(() => {
     setOrigin(location.origin);
+    if (sample) {
+      receive(sample);
+      setModal("templates");
+      const url = new URL(location.href);
+      url.searchParams.delete("sample");
+      history.replaceState(
+        history.state,
+        "",
+        url.pathname + url.search + url.hash,
+      );
+    }
     if (initial?.requested)
       note(
         "Заявка на тариф «" +
@@ -655,6 +676,25 @@ export function Builder({ initial, initialTab, suggested, annual }: Props) {
                   </button>
                 </div>
               )}
+              {!s.look &&
+                [
+                  "kitten",
+                  "happy",
+                  "cat",
+                  "study",
+                  "geometry",
+                  "pencils",
+                  "bloom",
+                ].includes(s.image) &&
+                tab !== "app" && (
+                  <button
+                    type="button"
+                    className="ed-next"
+                    onClick={() => popup("templates")}
+                  >
+                    Новые шаблоны с играми <ChevronRight />
+                  </button>
+                )}
               {nudge && (
                 <button
                   type="button"
@@ -1122,6 +1162,7 @@ export function Builder({ initial, initialTab, suggested, annual }: Props) {
           )}
           {modal === "templates" && (
             <TemplatePicker
+              initial={incoming}
               site={s}
               apply={(next) => {
                 change(next);

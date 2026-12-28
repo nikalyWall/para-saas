@@ -243,7 +243,7 @@
   text-wrap: balance;
   margin: 16px 0 24px;
 }
-.site-showcase p {
+.site-showcase .example-text p {
   font-size: 17px;
   color: #c1c9dd;
   line-height: 1.55;
@@ -303,61 +303,50 @@
   margin: auto;
   transform: translateX(-18px);
 }
-.example-page {
-  background: linear-gradient(135deg, #141c2e 35%, #32447d);
-  border-radius: 18px;
-  display: grid;
-  align-items: center;
-  grid-template-columns: 1.25fr 1fr;
-  padding: 6%;
-  gap: 15px;
-  min-height: clamp(310px, 27vw, 400px);
-}
-[data-preset="languages"] .example-page {
-  background: #fbf6ed;
-  color: #26251d;
-}
-[data-preset="creative"] .example-page {
-  background: #f0e2d3;
-  color: #452e24;
-}
-.example-page .example-content small {
-  font-size: 12px;
-}
-.example-page h3 {
-  font-size: clamp(22px, 2.4vw, 36px);
-  line-height: 1.06;
-  letter-spacing: -0.042em;
-  margin: 15px 0;
-  font-weight: 600;
-  text-wrap: balance;
-}
-[data-preset="languages"] .example-page h3,
-[data-preset="creative"] .example-page h3 {
-  font-family: Georgia, serif;
-  font-weight: 400;
-}
-.example-page .example-content p {
-  font-size: clamp(13px, 1vw, 16px);
-  color: inherit;
-  line-height: 1.55;
-  opacity: 0.86;
-}
-.example-art {
+.example-live {
   position: relative;
-  display: grid;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #141b2a;
+}
+.example-live .example-try,
+.example-text .example-browse {
+  display: flex;
   align-items: center;
-  justify-items: center;
-  min-width: 0;
+  justify-content: center;
+  gap: 9px;
+  color: #f6f7fc;
+  font-size: 15px;
+  min-height: 52px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-decoration: none;
 }
-.example-art img {
-  width: 100%;
-  aspect-ratio: 4/5;
-  object-fit: cover;
-  border-radius: 120px 120px 20px 20px;
+.example-live .example-try::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
 }
-.example-art .emotion-cat {
-  width: 100%;
+.example-live .example-try:hover {
+  background: #ffffff10;
+}
+.example-live .example-try svg,
+.example-text .example-browse svg {
+  width: 19px;
+  height: 19px;
+}
+.example-text .example-browse {
+  display: inline-flex;
+  gap: 6px;
+  vertical-align: middle;
+  padding: 0 15px;
+}
+.example-text .example-browse span {
+  color: #b6d5ff;
+}
+.example-text .example-browse:hover {
+  color: #afceff;
 }
 .para-landing .example-all .glass-segments {
   background: #c9d4ff14;
@@ -436,9 +425,6 @@
   .site-showcase h2 {
     margin-bottom: 16px;
   }
-  .site-showcase .example-page h3 {
-    font-size: 28px;
-  }
 }
 @media (max-width: 600px) {
   .para-landing .hero-and-navigation-root::before {
@@ -500,38 +486,15 @@
   .site-showcase h2 {
     font-size: 35px;
   }
-  .site-showcase .example-content p {
-    font-size: 12px;
-  }
-  .site-showcase .example-page h3 {
-    font-size: 23px;
-  }
-  .site-showcase .example-page {
-    display: flex;
-    flex-direction: column-reverse;
-    min-height: 385px;
-    justify-content: center;
-    padding: 20px;
-  }
-  .site-showcase .example-art {
-    width: 100%;
-    height: 150px;
-  }
-  .site-showcase .example-art img {
-    height: 100%;
-    aspect-ratio: unset;
-    max-height: 150px;
-    border-radius: 16px;
-  }
-  .site-showcase .example-art .emotion-cat {
-    width: 152px;
+  .site-showcase .example-live .example-try {
+    font-size: 14px;
   }
   .site-showcase .example-text li {
     font-size: 14px;
     justify-content: flex-start;
     text-align: left;
   }
-  .site-showcase .example-all button {
+  .site-showcase .example-all .glass-segments button {
     padding-inline: 11px;
     font-size: 13px;
   }

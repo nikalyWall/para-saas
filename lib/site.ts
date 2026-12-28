@@ -1,3 +1,6 @@
+import { makeChallenge, activityIssue, type Activity } from "./activities";
+import { teacherPhotos } from "./teacher-photos";
+import type { CoverLook } from "./covers";
 import type { Plan } from "./plans";
 import { appRoles, roleNames, type AppDesign } from "./app-design";
 export const templates = {
@@ -7,7 +10,7 @@ export const templates = {
     paper: "#f7f5eb",
     ink: "#193e33",
     accent: "#235b49",
-    image: "study",
+    image: "reading",
     font: "book",
   },
   glass: {
@@ -16,7 +19,7 @@ export const templates = {
     paper: "#15161a",
     ink: "#f2f3f6",
     accent: "#b0cffc",
-    image: "kitten",
+    image: "optics",
     font: "sans",
   },
   atlas: {
@@ -25,7 +28,7 @@ export const templates = {
     paper: "#e9f0fd",
     ink: "#142744",
     accent: "#1a44ba",
-    image: "geometry",
+    image: "algebra",
     font: "sans",
   },
   bloom: {
@@ -34,7 +37,7 @@ export const templates = {
     paper: "#fbefe8",
     ink: "#502a35",
     accent: "#89334f",
-    image: "bloom",
+    image: "primary",
     font: "book",
   },
   studio: {
@@ -43,7 +46,7 @@ export const templates = {
     paper: "#f6f7fb",
     ink: "#141621",
     accent: "#2738cd",
-    image: "pencils",
+    image: "russian",
     font: "sans",
   },
   linen: {
@@ -52,11 +55,12 @@ export const templates = {
     paper: "#faf6f0",
     ink: "#32291e",
     accent: "#8e4124",
-    image: "clay",
+    image: "pottery",
     font: "book",
   },
 } as const;
 export const art = {
+  ...teacherPhotos,
   study: { src: "/study.svg", label: "Учёба" },
   kitten: { pose: "curious", label: "Котёнок" },
   happy: { pose: "happy", label: "Котёнок машет лапой" },
@@ -77,6 +81,7 @@ export const blockTitles = {
   quote: "Отзыв",
   text: "Текст",
   photo: "Иллюстрация",
+  game: "Мини-игра",
   cards: "Направления",
   steps: "Программа",
   stats: "В цифрах",
@@ -94,6 +99,7 @@ export const channels = {
 } as const;
 export type BlockKind = keyof typeof blockTitles;
 export type Block = {
+  game?: Activity;
   id: string;
   kind: BlockKind;
   visible: boolean;
@@ -126,6 +132,7 @@ export const maxBlocks = 32;
 export const maxDraftBytes = 1500 * 1024;
 export const homeId = "home";
 export type Site = {
+  look?: CoverLook;
   app?: AppDesign;
   pages?: SitePage[];
   seo?: SEO;
@@ -185,7 +192,7 @@ export function block(kind: BlockKind, id: string): Block {
     visible: true,
     title: "",
     text: "",
-    image: "study",
+    image: "desk",
     items: [],
   };
   switch (kind) {
@@ -225,7 +232,9 @@ export function block(kind: BlockKind, id: string): Block {
     case "quote":
       return { ...basic };
     case "photo":
-      return { ...basic, image: "cat" };
+      return { ...basic, image: "reading" };
+    case "game":
+      return { ...basic, ...makeChallenge("balance") };
     case "text":
       return { ...basic, title: "Программа занятий" };
     case "cards":
@@ -293,7 +302,7 @@ export function block(kind: BlockKind, id: string): Block {
       return {
         ...basic,
         title: "Галерея",
-        items: ["geometry", "study", "pencils"].map((image) => ({
+        items: ["library", "desk", "reading"].map((image) => ({
           title: "",
           text: "",
           image,
@@ -304,7 +313,7 @@ export function block(kind: BlockKind, id: string): Block {
         ...basic,
         title: "На занятии",
         text: "Сначала решаем задачу вместе, затем вы пробуете сами. Я подсказываю, где стоит проверить решение.",
-        image: "study",
+        image: "desk",
       };
     case "button":
       return { ...basic, title: "Связаться", destination: "contact" };
@@ -350,7 +359,8 @@ export function withTemplate(s: Site, theme: Theme): Site {
     ...s,
     theme,
     font: tpl.font,
-    image: s.image === templates[s.theme].image ? tpl.image : s.image,
+    image:
+      !s.look && s.image === templates[s.theme].image ? tpl.image : s.image,
     color: "auto",
     align: "split",
     accent: undefined,
@@ -664,6 +674,8 @@ export function publicationIssues(s: Site, plan: Plan): Issue[] {
         fail("Заполните заголовок блока «" + blockTitles[b.kind] + "»");
       else if (b.kind === "text" && !b.text.trim())
         fail("Заполните текстовый блок или скройте его");
+      else if (b.kind === "game" && activityIssue(b.game))
+        fail(activityIssue(b.game));
       else if (b.kind === "feature" && b.image === "none")
         fail("Добавьте фото к тексту");
       else if (

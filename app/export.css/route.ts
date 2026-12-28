@@ -16,6 +16,8 @@ export async function GET() {
     "app/base.css",
     "ui/kitten/kitten.css",
     "ui/teacher-site.css",
+    "ui/teacher-series.css",
+    "ui/games.css",
   ];
   const css = await Promise.all(
     files.map((name) => readFile(join(process.cwd(), name), "utf8")),

@@ -3,7 +3,7 @@ import { zipSync, strToU8, type Zippable } from "fflate";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { TeacherSite } from "./TeacherSite";
-import { pageMeta, visibleSite, type Site } from "../lib/site";
+import { pageMeta, visibleSite, palette, type Site } from "../lib/site";
 
 async function file(path: string) {
   const res = await fetch(path, {
@@ -21,6 +21,7 @@ async function file(path: string) {
 export async function staticSite(source: Site) {
   const s = visibleSite({ ...source, booking: false, inquiry: false });
   const files: Zippable = {};
+  let hasActivities = false;
   const media = new Map<string, string>();
   for (const page of [undefined, ...(s.pages || [])]) {
     const { title, description } = pageMeta(s, page);
@@ -42,6 +43,17 @@ export async function staticSite(source: Site) {
     link.rel = "stylesheet";
     link.href = "./site.css";
     doc.head.append(link);
+    const mark = doc.createElement("link");
+    mark.rel = "icon";
+    const { accent, inverse } = palette(s);
+    const icon =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="' +
+      accent +
+      '"/><path fill="' +
+      inverse +
+      '" d="M6 8q6 0 9 3v14q-3-3-9-3m20-14q-6 0-9 3v14q3-3 9-3"/></svg>';
+    mark.href = "data:image/svg+xml," + encodeURIComponent(icon);
+    doc.head.append(mark);
     const main = doc.createElement("main");
     doc.body.append(main);
     const root = createRoot(main);
@@ -66,6 +78,13 @@ export async function staticSite(source: Site) {
           media.set(src, "media/art-" + media.size + "." + ext);
         img.setAttribute("src", "./" + media.get(src));
       }
+      if (main.querySelector("[data-activity]")) {
+        hasActivities = true;
+        const script = doc.createElement("script");
+        script.setAttribute("src", "./game.js");
+        script.defer = true;
+        doc.head.append(script);
+      }
       files[page ? "page-" + page.slug + ".html" : "index.html"] = strToU8(
         "<!doctype html>\n" + doc.documentElement.outerHTML,
       );
@@ -73,6 +92,11 @@ export async function staticSite(source: Site) {
       root.unmount();
     }
   }
+  if (hasActivities) files["game.js"] = await file("/game.js");
+  if (
+    Array.from(media.keys()).some((path) => path.startsWith("/studio/photos/"))
+  )
+    files["photos.txt"] = await file("/studio/photos/credits.txt");
   files["site.css"] = await file("/export.css");
   files["licenses.txt"] = await file("/licenses.txt");
   for (const name of ["cyrillic", "latin", "latin-ext"]) {

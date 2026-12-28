@@ -10,6 +10,7 @@ import {
   ChevronRight,
   CircleHelp,
   GraduationCap,
+  Gamepad2,
   ImagePlus,
   Images,
   LayoutGrid,
@@ -33,6 +34,7 @@ import {
 import { Field } from "./Basics";
 
 const library = [
+  ["game", Gamepad2, "Пробное задание, подсказки и результат до записи"],
   ["lesson", CalendarClock, "Ставка, длительность и формат основного урока"],
   ["course", BookOpen, "Ещё один вид урока со своей ценой и временем"],
   ["cards", LayoutGrid, "Предметы, уровни и цели учеников"],
@@ -210,6 +212,7 @@ export function SectionStyle({ b, edit }: { b: Block; edit: Edit }) {
               <option value="center">По центру</option>
               {[
                 "hero",
+                "game",
                 "text",
                 "about",
                 "faq",

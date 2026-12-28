@@ -85,7 +85,12 @@ try {
   await p.getByRole("link", { name: "Начать с этого макета" }).click();
   await p.getByText("Ваш макет · Творческие занятия").waitFor();
   w = await register(p);
-  assert.equal(w.draft.image, "clay");
+  assert.equal(w.draft.image, lessonTemplates.creative.image);
+  assert.equal(w.draft.look, "creative");
+  assert.equal(
+    w.draft.blocks.find((b) => b.kind === "game")?.game.kind,
+    "phrase",
+  );
   assert.equal(w.draft.theme, "linen");
   assert.equal(w.active, false);
   await p.close();

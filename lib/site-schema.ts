@@ -1,3 +1,5 @@
+import { games, maxCards, type Activity } from "./activities";
+import { coverLooks } from "./covers";
 import {
   art,
   blockTitles,
@@ -97,6 +99,39 @@ function seo(input: unknown): SEO {
   const x = record(input);
   return { title: text(x.title, 100), description: text(x.description, 240) };
 }
+function readGame(input: unknown): Activity {
+  const g = record(input),
+    kind = key(g.kind, games);
+  requireField(
+    Array.isArray(g.cards) && g.cards.length <= maxCards(kind),
+    "Слишком много карточек в мини-игре",
+  );
+  const fixed = kind === "balance" || kind === "route";
+  requireField(!fixed || g.cards.length === 0, "У этой игры нет карточек");
+  return {
+    kind,
+    ...(fixed && { level: option(g.level ?? "first", ["first", "second"]) }),
+    cards: g.cards.map((entry) => {
+      const c = record(entry);
+      const front = text(c.front, 180),
+        back = text(c.back, 240);
+      if (kind !== "quiz") return { front, back };
+      requireField(
+        Array.isArray(c.other) && c.other.length === 2,
+        "Проверьте варианты ответа",
+      );
+      return {
+        front,
+        back,
+        other: [text(c.other[0], 240), text(c.other[1], 240)] as [
+          string,
+          string,
+        ],
+        hint: text(c.hint ?? "", 300),
+      };
+    }),
+  };
+}
 function readBlock(value: unknown): Block {
   const b = record(value);
   const kind = key(b.kind, blockTitles);
@@ -145,6 +180,7 @@ function readBlock(value: unknown): Block {
     ...(["hero", "lesson", "course"].includes(kind) &&
       b.cta !== undefined && { cta: text(b.cta, 48) }),
     ...(kind === "course" && { course: lesson(b.course) }),
+    ...(kind === "game" && { game: readGame(b.game) }),
     ...((kind === "hero" || kind === "button") &&
       b.destination !== undefined && { destination: text(b.destination, 600) }),
   };
@@ -276,6 +312,7 @@ export function readSite(input: unknown): Site {
     image: picture(x.image),
     blocks: readBlocks(x.blocks),
     theme: key(x.theme, templates),
+    ...(x.look !== undefined && { look: key(x.look, coverLooks) }),
     font: option(x.font, ["book", "sans", "mono"]),
     color: option(x.color, ["auto", "pine", "cherry", "cobalt"]),
     align: option(x.align, ["split", "center"]),

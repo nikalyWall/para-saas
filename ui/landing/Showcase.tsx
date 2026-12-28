@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { ArrowUpRight, CircleCheck, Monitor } from "lucide-react";
+import { ArrowUpRight, CircleCheck, Monitor, Gamepad2 } from "lucide-react";
 import GlassButton from "@/components/liquid-glass/glass-button";
 import GlassTabs from "@/components/liquid-glass/glass-tabs";
 import { type LessonTemplate, lessonTemplates } from "../../lib/site-presets";
-import { SiteArt } from "../SiteArt";
+import { CoverPreview } from "../TemplateGallery";
+import { templateIds } from "../../lib/site-presets";
 
 const examples = [
   { value: "school", label: "Школа" },
@@ -25,8 +26,8 @@ export function Showcase({ signed }: { signed: boolean }) {
         </div>
         <h2 id="sample-title">Как будет выглядеть ваш сайт?</h2>
         <p>
-          Выберите основу. После регистрации в редакторе уже будут заголовок,
-          разделы и примеры занятий по вашему предмету.
+          Откройте пример и попробуйте задание глазами ученика. После
+          регистрации вы сможете настроить сайт под свой предмет.
         </p>
         <ul>
           <li>
@@ -35,7 +36,7 @@ export function Showcase({ signed }: { signed: boolean }) {
           </li>
           <li>
             <CircleCheck />
-            Проверьте вид на телефоне.
+            Добавьте пробную игру перед записью.
           </li>
           <li>
             <CircleCheck />
@@ -50,11 +51,15 @@ export function Showcase({ signed }: { signed: boolean }) {
         >
           <a
             className="para-free"
-            href={signed ? "/studio" : "/register?sample=" + picked}
+            href={(signed ? "/studio" : "/register") + "?sample=" + picked}
           >
             {signed ? "Открыть конструктор" : "Начать с этого макета"}
           </a>
         </GlassButton>
+        <a href="/examples" className="example-browse">
+          Все шаблоны <span>{templateIds.length}</span>
+          <ArrowUpRight />
+        </a>
       </div>
       <div className="example-all">
         <GlassTabs<LessonTemplate>
@@ -72,15 +77,11 @@ export function Showcase({ signed }: { signed: boolean }) {
             <i />
             <span>Пример сайта · {t.label}</span>
           </div>
-          <div className="example-page">
-            <div className="example-content">
-              <small>Индивидуальные занятия</small>
-              <h3>{t.title}</h3>
-              <p>{t.text}</p>
-            </div>
-            <div className="example-art">
-              <SiteArt image={t.image} preview />
-            </div>
+          <div className="example-live">
+            <CoverPreview preset={picked} />
+            <a href={"/examples/" + picked} className="example-try">
+              <Gamepad2 /> Открыть сайт и сыграть <ArrowUpRight />
+            </a>
           </div>
         </div>
       </div>

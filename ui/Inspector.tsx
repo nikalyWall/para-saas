@@ -35,6 +35,10 @@ import { cost, formats, money } from "../lib/shared";
 
 import { Field, Alert } from "./Basics";
 import { SiteArt } from "./SiteArt";
+import { GameFields } from "./GameFields";
+import { lessonTemplates } from "../lib/site-presets";
+import { teacherPhotos } from "../lib/teacher-photos";
+import { coverLooks, type CoverLook } from "../lib/covers";
 import { message } from "../lib/client";
 
 export type Tab = "app" | "pages" | "blocks" | "theme" | "contact" | "publish";
@@ -92,20 +96,22 @@ function Images({
   }
   return (
     <div className="w-stack ed-images">
-      <div className="w-label">Иллюстрация или фото</div>
+      <div className="w-label">Фотографии для сайта</div>
       <div className="ed-grid-art">
-        {Object.entries(art).map(([k, { label: name }]) => (
-          <button
-            key={k}
-            type="button"
-            title={name}
-            aria-label={name}
-            aria-pressed={value === k}
-            onClick={() => update(k)}
-          >
-            {k === "none" ? "Нет" : <SiteArt image={k} preview />}
-          </button>
-        ))}
+        {Object.entries(art)
+          .filter(([k]) => k === "none" || Object.hasOwn(teacherPhotos, k))
+          .map(([k, { label: name }]) => (
+            <button
+              key={k}
+              type="button"
+              title={name}
+              aria-label={name}
+              aria-pressed={value === k}
+              onClick={() => update(k)}
+            >
+              {k === "none" ? "Нет" : <SiteArt image={k} preview />}
+            </button>
+          ))}
       </div>
       {pictures.length > 0 && (
         <details className="ed-disclosure">
@@ -184,6 +190,26 @@ export function Inspector({
     );
   }
   const colors = palette(s);
+  const original = s.look ? lessonTemplates[s.look] : undefined;
+  const coverTheme = original?.theme === s.theme ? original : undefined;
+  const coverOverride =
+    s.align === "center" ||
+    parts[0].crop ||
+    (parts[0].layout && parts[0].layout !== "default");
+  const applyLook = (look?: CoverLook) =>
+    patch({
+      look,
+      ...(look && {
+        align: "split",
+        image:
+          s.image.startsWith("pic:") || Object.hasOwn(teacherPhotos, s.image)
+            ? s.image
+            : lessonTemplates[look].image,
+        blocks: parts.map((part, i) =>
+          i ? part : { ...part, layout: undefined, crop: undefined },
+        ),
+      }),
+    });
   function images(value: string, update: (value: string) => void) {
     return (
       <Images
@@ -201,6 +227,34 @@ export function Inspector({
           <h2>Оформление</h2>
           <p className="w-hint">Смена стиля сохранит ваш текст и фото</p>
         </div>
+        <label className="w-label">
+          Композиция обложки
+          <select
+            className="w-input"
+            value={s.look || ""}
+            onChange={(e) => {
+              const look = (e.currentTarget.value || undefined) as
+                CoverLook | undefined;
+              applyLook(look);
+            }}
+          >
+            <option value="">Классическая</option>
+            {Object.entries(coverLooks).map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {s.look && coverOverride && (
+          <button
+            type="button"
+            className="w-link"
+            onClick={() => applyLook(s.look)}
+          >
+            Вернуть расположение и форму фото
+          </button>
+        )}
         <div className="ed-themes">
           {(
             Object.entries(templates) as [Theme, (typeof templates)[Theme]][]
@@ -273,7 +327,8 @@ export function Inspector({
             onChange={(e) =>
               patch({
                 color: e.target.value as Site["color"],
-                accent: undefined,
+                accent:
+                  e.target.value === "auto" ? coverTheme?.accent : undefined,
               })
             }
           >
@@ -303,12 +358,18 @@ export function Inspector({
             Кнопки сливаются с фоном. Выберите более контрастный цвет.
           </p>
         )}
-        {(s.accent || s.background) && (
+        {(s.accent !== coverTheme?.accent ||
+          s.background !== coverTheme?.background ||
+          s.color !== "auto") && (
           <button
             type="button"
             className="w-link"
             onClick={() =>
-              patch({ color: "auto", accent: undefined, background: undefined })
+              patch({
+                color: "auto",
+                accent: coverTheme?.accent,
+                background: coverTheme?.background,
+              })
             }
           >
             Вернуть цвета шаблона
@@ -544,6 +605,7 @@ export function Inspector({
       />
       {[
         "hero",
+        "game",
         "text",
         "quote",
         "about",
@@ -604,6 +666,7 @@ export function Inspector({
           </p>
         </>
       )}
+      {b.kind === "game" && b.game && <GameFields game={b.game} edit={edit} />}
       <ItemList b={b} edit={edit} renderImage={images} />
       {b.kind === "contact" && (
         <>

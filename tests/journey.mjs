@@ -1,3 +1,4 @@
+import { teacherPhotos } from "../lib/teacher-photos.ts";
 import { chromium } from "playwright";
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
@@ -76,26 +77,24 @@ try {
   assert.equal((await api(p, "space")).active, false);
   await api(p, "dashboard", {}, "owner", 403);
   const gallery = p.locator(".ed-grid-art");
-  for (const [label, mood] of [
-    ["Котёнок", "curious"],
-    ["Чтение", "reading"],
-    ["Котёнок машет лапой", "happy"],
-  ]) {
+  assert.equal(await gallery.locator(".emotion-cat").count(), 0);
+  assert.equal(
+    await gallery.getByRole("button").count(),
+    Object.keys(teacherPhotos).length + 1,
+  );
+  for (const key of ["algebra", "reading", "optics"]) {
+    const { src, label } = teacherPhotos[key];
     await click(label, gallery);
-    const cat = p.locator(
-      '.t-hero .emotion-cat[data-mood="' + mood + '"] > svg',
-    );
-    await cat.waitFor();
-    const ratio = await cat.evaluate(
+    const photo = p.locator('.t-hero .t-art img[src="' + src + '"]');
+    await photo.waitFor();
+    await photo.evaluate((el) => el.decode());
+    const ratio = await photo.evaluate(
       (el) =>
         el.getBoundingClientRect().width /
         el.parentElement.getBoundingClientRect().width,
     );
-    assert.ok(
-      Math.abs(ratio - 1) < 0.01,
-      "Проверьте размер иллюстрации преподавателя",
-    );
-    await shot(p, "studio-" + mood);
+    assert.ok(Math.abs(ratio - 1) < 0.01, "Проверьте размер фото на обложке");
+    await shot(p, "studio-" + key);
   }
   await field("Предмет", "Физика");
   await field("Заголовок", "Физика в примерах");
@@ -116,7 +115,11 @@ try {
   await guest.goto("/t/" + tag);
   await guest.getByRole("heading", { name: "Физика в примерах" }).waitFor();
   await assertScreen(guest);
-  await guest.locator('.t-hero .emotion-cat[data-mood="happy"] svg').waitFor();
+  await guest
+    .locator('.t-hero .t-art img[src="' + teacherPhotos.optics.src + '"]')
+    .waitFor();
+  assert.equal(await guest.locator(".teacher-page .emotion-cat").count(), 0);
+  await guest.locator(".t-game").waitFor();
   assert.equal(await guest.locator("audio").count(), 0);
   await shot(guest, "published-mobile");
   await click("Выбрать время", guest);

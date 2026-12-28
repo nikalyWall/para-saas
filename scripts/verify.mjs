@@ -90,6 +90,7 @@ try {
     "workspace",
     "mobile",
     "builder",
+    "activities",
     "checkout",
     "conversion",
     "glass",

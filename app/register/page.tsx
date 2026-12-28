@@ -30,7 +30,9 @@ export default async function RegisterPage({
             true,
             term === "year" ? "year" : "month",
           )
-        : "/studio",
+        : validPreset(sample)
+          ? "/studio?sample=" + sample
+          : "/studio",
     );
   return (
     <Register

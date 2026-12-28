@@ -116,6 +116,7 @@ const expected = fingerprint();
 const needBuild =
   !fs.existsSync(".next/BUILD_ID") ||
   !fs.existsSync(".generated/offline.html") ||
+  !fs.existsSync(".generated/activities.js") ||
   !fs.existsSync(hashpath) ||
   fs.readFileSync(hashpath, "utf8") !== expected;
 let running = await health();

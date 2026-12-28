@@ -708,8 +708,7 @@
     justify-content: center;
   }
   .ed-pages button:hover,
-  .ed-review-pages button:hover,
-  .ed-template-options button:hover {
+  .ed-review-pages button:hover {
     background: #ffffff0b;
   }
   .ed-page-tools {
@@ -823,8 +822,7 @@
     margin-left: auto;
     color: var(--muted);
   }
-  .ed-library span,
-  .ed-template-options span:not(.emotion-cat) {
+  .ed-library span {
     display: grid;
     text-align: left;
     gap: 4px;
@@ -832,81 +830,71 @@
     line-height: 1.35;
     font-weight: 600;
   }
-  .ed-library small,
-  .ed-template-options small {
+  .ed-library small {
     font-size: 12px;
     font-weight: 450;
     color: var(--muted);
   }
-  .ed-template-picker {
-    display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
-  .ed-template-options {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-    max-height: 70dvh;
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-  .ed-template-options button {
-    display: flex;
-    gap: 10px;
-    padding: 10px;
-    align-items: center;
-    min-height: 74px;
-    border-radius: 14px;
-    border: 1px solid transparent;
-    font-size: 14px;
-  }
-  .ed-template-options button[aria-pressed="true"] {
-    border-color: #a9d1ff80;
-    background: #253142;
-  }
-  .ed-template-options button > :is(.emotion-cat, img) {
-    width: 54px;
-    height: 54px;
-    object-fit: cover;
-    border-radius: 8px;
-    flex-shrink: 0;
-  }
-  .ed-template-options button > svg {
-    margin-left: auto;
-    color: var(--blue);
-  }
-  .ed-template-intro {
-    min-height: 404px;
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 14px;
-    background: #101012;
-    border-radius: 12px;
-    padding: 24px;
-    text-align: center;
-  }
-  .ed-template-intro img {
-    width: min(50%, 220px);
-    max-height: 180px;
-  }
-  .ed-template-intro p {
-    max-width: 40ch;
-  }
+  .ed-template-picker,
   .ed-template-preview {
     display: grid;
     gap: 14px;
     min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
   .ed-example {
     overflow: auto;
     overscroll-behavior: contain;
     border-radius: 12px;
-    max-height: min(56dvh, 580px);
-    border: 1px solid var(--edge);
+    height: clamp(245px, calc(100dvh - 352px), 670px);
     scrollbar-width: thin;
+    scroll-padding: 12px;
+    background: #17171a;
+  }
+  .ed-example[data-phone="true"] {
+    width: min(100%, 390px);
+    justify-self: center;
+  }
+  .ed-choose-toolbar,
+  .ed-choose-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .ed-choose-toolbar strong {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .ed-choose-toolbar .ed-segment button {
+    width: 44px;
+    display: grid;
+    place-items: center;
+  }
+  .ed-choose-toolbar .ed-segment svg {
+    width: 18px;
+    height: 18px;
+  }
+  .ed-choose-actions .w-hint {
+    max-width: 76ch;
+  }
+  .ed-choose-actions button {
+    flex: none;
+  }
+  .ed-template-picker .tt-browser {
+    max-height: calc(100dvh - 182px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1px 4px 6px;
+    scrollbar-width: thin;
+  }
+  .ed-template-picker .tt-filters {
+    position: sticky;
+    top: 0;
+    background: #1a1a1ee8;
+    backdrop-filter: blur(14px);
+    z-index: 4;
+    padding: 7px 0 13px;
   }
   .ed-fields .w-input {
     text-overflow: ellipsis;
@@ -942,33 +930,34 @@
     .ed-mobile-tabs button {
       font-size: 11px;
     }
-    .ed-template-picker {
-      grid-template-columns: minmax(0, 1fr);
+    .ed-choose-actions {
+      display: grid;
+      gap: 10px;
     }
-    .ed-template-options {
-      grid-auto-flow: column;
-      grid-auto-columns: minmax(135px, 1fr);
-      overflow: auto;
-      scrollbar-width: thin;
+    .ed-choose-toolbar {
+      gap: 10px;
     }
-    .ed-template-options button {
-      flex-direction: column;
-      justify-content: center;
-      font-size: 13px;
-      padding: 8px;
+    .ed-choose-toolbar strong {
+      text-align: right;
+      font-size: 14px;
     }
-    .ed-template-options button > svg,
-    .ed-template-options button small {
+    .ed-choose-toolbar .w-button {
+      min-width: 120px;
+      gap: 4px;
+      padding-inline: 6px;
+    }
+    .ed-choose-toolbar .ed-segment {
       display: none;
     }
-    .ed-template-options button > span:not(.emotion-cat) {
-      text-align: center;
+    .ed-choose-actions .w-hint {
+      font-size: 12px;
+      line-height: 1.4;
     }
-    .ed-template-intro {
-      min-height: 230px;
+    .ed-choose-actions .w-button {
+      width: 100%;
     }
     .ed-example {
-      max-height: 42dvh;
+      height: clamp(190px, calc(100dvh - 365px), 650px);
     }
     .ed-shell[data-preview="true"] .ed-stage {
       padding: 0;
@@ -989,24 +978,13 @@
       padding: 16px;
       gap: 12px;
     }
-    .ed-template-options {
-      grid-template-columns: repeat(5, 114px);
-    }
-    .ed-template-options button {
-      font-size: 12px;
-      min-height: 0;
-    }
-    .ed-template-options button > :is(.emotion-cat, img) {
-      width: 38px;
-      height: 38px;
-    }
     .ed-template-picker {
       gap: 12px;
     }
     .ed-template-preview {
       gap: 10px;
     }
-    .w-sheet:has(.ed-template-picker) h2 {
+    .w-sheet:has(.ed-template-picker) > section > .w-flex h2 {
       font-size: 18px;
     }
   }
@@ -1058,5 +1036,68 @@
   }
   .ed-offers button:disabled {
     opacity: 0.55;
+  }
+}
+@scope (.work) to (.teacher-page) {
+  .ed-game-card {
+    padding: 11px 12px 16px;
+    background: var(--panel, #1a1b20);
+    border: 1px solid var(--edge);
+    border-radius: 15px;
+  }
+  .ed-game-header {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .ed-game-header strong {
+    margin-right: auto;
+    font-size: 14px;
+  }
+  .ed-game-header button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 36px;
+    color: var(--dim);
+    border-radius: 8px;
+  }
+  .ed-game-header button:not(:disabled):hover {
+    color: white;
+    background: #ffffff12;
+  }
+  .ed-game-header svg {
+    width: 16px;
+    height: 16px;
+  }
+  .ed-game-fields .w-hint[role="status"] {
+    color: #ffc288;
+  }
+  .ed-game-fields .ed-game-card {
+    gap: 10px;
+  }
+  .ed-grid-art button {
+    padding: 3px;
+    overflow: hidden;
+  }
+  .ed-grid-art button img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 7px;
+    min-height: 0;
+  }
+  .ed-themes button img {
+    object-fit: cover;
+    border-radius: 5px;
+  }
+  .ed-grid-art {
+    max-height: 232px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    align-items: start;
+    grid-auto-rows: max-content;
+    padding: 2px;
   }
 }

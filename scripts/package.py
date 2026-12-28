@@ -23,7 +23,7 @@ allowed = {
 }
 filenames = [
     ".env.example", ".gitignore", "README.md", "DESIGN.md", "AGENTS.md",
-    "components.json", "postcss.config.mjs", "art/studio-prompts.md",
+    "components.json", "postcss.config.mjs", "art/studio-prompts.md", "art/teacher-photos.json",
     "components/liquid-glass/LICENSE", "package.json", "package-lock.json", "next.config.mjs", "tsconfig.json",
     "Открыть Пару.command", "Открыть конструктор.command", "Остановить конструктор.command",
 ]
@@ -51,9 +51,14 @@ assert all(not f.endswith(".webp") or f == "tests/fixtures/promo/" + Path(f).nam
            for f in filenames if f.startswith("tests/")), "Unexpected image"
 assert set(f for f in filenames if f.startswith("tests/") and f.endswith(".png")) == {
     "tests/fixtures/liquid/landing-1440.png", "tests/fixtures/liquid/landing-390.png"}
+photos = json.loads((root / "art/teacher-photos.json").read_text())
+assert len(photos) == 26
+for name, digest in photos.items():
+    assert Path(name).name == name and name.endswith(".webp")
+    assert hashlib.sha256((root / "public/studio/photos" / name).read_bytes()).hexdigest() == digest, name
 assert set(f for f in filenames if f.startswith("public/")) == {
     "public/" + f for f in original if f not in fixture
-} | {"public/192.png", "public/512.png", "public/meow.m4a",
+} | {"public/studio/photos/" + f for f in photos} | {"public/studio/photos/credits.txt"} | {"public/192.png", "public/512.png", "public/meow.m4a",
      "public/studio/refraction.svg", "public/studio/clay.webp", "public/studio/blue.webp",
      "public/studio/wheel.webp", "public/studio/liquid-glass-license.txt",
      "public/loupe/rest.png", "public/loupe/inspect.webp", "public/loupe/meow.webp"} | {

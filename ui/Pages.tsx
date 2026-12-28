@@ -4,6 +4,9 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ArrowLeft,
+  Smartphone,
+  Monitor,
   ChevronRight,
   Copy,
   Eye,
@@ -33,7 +36,7 @@ import {
   type LessonTemplate,
 } from "../lib/site-presets";
 import { Field, Sheet } from "./Basics";
-import { SiteArt } from "./SiteArt";
+import { TemplateGallery } from "./TemplateGallery";
 import { TeacherSite } from "./TeacherSite";
 
 export function Pages({
@@ -340,72 +343,90 @@ export function Pages({
 export function TemplatePicker({
   site,
   apply,
+  initial,
 }: {
   site: Site;
   apply: (s: Site) => void;
+  initial?: LessonTemplate;
 }) {
   const [choice, choose] = useState<{ key: LessonTemplate; site: Site } | null>(
-    null,
+    () => (initial ? { key: initial, site: startFrom(site, initial) } : null),
   );
   const [page, go] = useState(homeId);
+  const [phone, device] = useState(false);
+  function pick(key?: LessonTemplate) {
+    choose(key ? { key, site: startFrom(site, key) } : null);
+    go(homeId);
+    document
+      .querySelector(".ed-template-picker")
+      ?.closest("dialog")
+      ?.scrollTo({ top: 0 });
+  }
   return (
     <div className="ed-template-picker">
-      <div className="ed-template-options">
-        {(
-          Object.entries(lessonTemplates) as [
-            LessonTemplate,
-            (typeof lessonTemplates)[LessonTemplate],
-          ][]
-        ).map(([id, t]) => (
-          <button
-            type="button"
-            key={id}
-            aria-pressed={choice?.key === id}
-            onClick={() => {
-              choose({ key: id, site: startFrom(site, id) });
-              go(homeId);
-            }}
-          >
-            <SiteArt image={t.image} preview />
-            <span>
-              {t.label}
-              <small>{t.subject}</small>
-            </span>
-            {choice?.key === id && <Check />}
-          </button>
-        ))}
+      <div hidden={!!choice}>
+        <TemplateGallery choose={pick} />
       </div>
-      {choice ? (
+      {choice && (
         <div className="ed-template-preview">
-          <div className="ed-example" key={choice.key + page}>
+          <div className="ed-choose-toolbar">
+            <button
+              type="button"
+              className="w-button quiet"
+              onClick={() => pick()}
+            >
+              <ArrowLeft />
+              Все шаблоны
+            </button>
+            <strong>{lessonTemplates[choice.key].label}</strong>
+            <div className="ed-segment">
+              <button
+                type="button"
+                aria-label="Шаблон на компьютере"
+                aria-pressed={!phone}
+                onClick={() => device(false)}
+              >
+                <Monitor />
+              </button>
+              <button
+                type="button"
+                aria-label="Шаблон на телефоне"
+                aria-pressed={phone}
+                onClick={() => device(true)}
+              >
+                <Smartphone />
+              </button>
+            </div>
+          </div>
+          <div
+            className="ed-example"
+            data-phone={phone}
+            key={choice.key + page}
+          >
             <TeacherSite
               site={choice.site}
               pageId={page}
               mode="preview"
-              onNavigate={go}
+              onNavigate={(id) => {
+                go(id);
+                document.querySelector(".ed-example")?.scrollTo({ top: 0 });
+              }}
             />
           </div>
-          <p className="w-hint">
-            Шаблон заменит страницы и оформление черновика. Имя, адрес,
-            загруженное фото обложки, ставка и контакты сохранятся. Действие
-            можно отменить.
-          </p>
-          <button
-            type="button"
-            className="w-button bright"
-            onClick={() => apply(choice.site)}
-          >
-            Применить шаблон
-          </button>
-        </div>
-      ) : (
-        <div className="ed-template-intro">
-          <SiteArt image="study" preview />
-          <h3>Выберите направление</h3>
-          <p>
-            Посмотрите пример сайта и выберите, с чего начать. Все тексты, блоки
-            и иллюстрации можно изменить.
-          </p>
+          <div className="ed-choose-actions">
+            <p className="w-hint">
+              Шаблон заменит страницы и оформление черновика. Имя, адрес,
+              загруженное фото обложки, ставка и контакты сохранятся. Действие
+              можно отменить.
+            </p>
+            <button
+              type="button"
+              className="w-button bright"
+              onClick={() => apply(choice.site)}
+            >
+              Применить шаблон
+            </button>
+          </div>
         </div>
       )}
     </div>

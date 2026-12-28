@@ -21,6 +21,7 @@ import {
   Send,
   ArrowRight,
   GraduationCap,
+  Gamepad2,
   X,
   ChevronLeft,
   ChevronRight,
@@ -45,7 +46,12 @@ import { cost, money } from "../lib/shared";
 import { SiteArt } from "./SiteArt";
 import { Inquiry } from "./Inquiry";
 import { Booking } from "./Booking";
+import { teacherPhotos } from "../lib/teacher-photos";
+import { TrialGame } from "./TrialGame";
+import { CoverDetail } from "./CoverDetail";
 import "./teacher-site.css";
+import "./teacher-series.css";
+import "./games.css";
 
 type Props = {
   site: Site;
@@ -60,6 +66,8 @@ type Props = {
   onNavigate?: (id: string) => void;
   full?: boolean;
   revision?: number;
+  thumbnail?: boolean;
+  sampleContact?: ReactNode;
 };
 
 // With pre-wrap, the browser holds the caret after the last line using a
@@ -245,6 +253,8 @@ export function TeacherSite({
   onNavigate,
   full,
   revision,
+  thumbnail,
+  sampleContact,
 }: Props) {
   const edit = mode === "edit",
     live = mode === "live",
@@ -281,6 +291,24 @@ export function TeacherSite({
       .toUpperCase() || "А";
   const target = blocks.find((b) => b.kind === "contact");
   const cover = s.image !== "none";
+  const trial = blocks.find((b) => b.kind === "game" && b.game);
+  const photo = teacherPhotos[s.image as keyof typeof teacherPhotos];
+  const hero = blocks[0];
+  const look =
+    !current &&
+    s.align === "split" &&
+    (!hero?.layout || hero.layout === "default") &&
+    !hero?.crop &&
+    (photo || s.image.startsWith("pic:"))
+      ? s.look
+      : undefined;
+  const canTry = !!trial && hero?.destination !== "block:" + trial.id;
+  const trialLabel = (
+    <>
+      <Gamepad2 />
+      Пробное задание
+    </>
+  );
   function jump(id?: string) {
     if (!id) return;
     if (menu.current) menu.current.open = false;
@@ -389,7 +417,7 @@ export function TeacherSite({
   }
   function cta(b: Block) {
     const button = (element: React.ReactElement) =>
-      s.theme === "glass" && !portable && b.kind === "hero" ? (
+      s.theme === "glass" && !portable && !thumbnail && b.kind === "hero" ? (
         <GlassButton asChild material="tinted" pull={false}>
           {element}
         </GlassButton>
@@ -537,22 +565,74 @@ export function TeacherSite({
                 </div>
                 <h1>{title}</h1>
                 {text}
-                {cta(b)}
+                {canTry && trial ? (
+                  <div className="t-hero-links">
+                    {cta(b)}
+                    {portable ? (
+                      <a className="t-try" href={"#part-" + trial.id}>
+                        {trialLabel}
+                      </a>
+                    ) : (
+                      <button
+                        className="t-try"
+                        type="button"
+                        onClick={() => jump(trial.id)}
+                      >
+                        {trialLabel}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  cta(b)
+                )}
               </div>
               {cover && (
                 <div
                   className="t-art"
                   data-photo={
+                    !!photo ||
                     s.image.startsWith("pic:") ||
                     ["clay", "wheel", "blue"].includes(s.image)
                   }
                 >
-                  <SiteArt image={s.image} alt={b.alt || s.name} priority />
+                  <SiteArt
+                    image={s.image}
+                    alt={b.alt || photo?.label || s.name}
+                    priority={!thumbnail}
+                  />
+                  {look && photo && <CoverDetail look={look} />}
                 </div>
               )}
             </div>
           </>
         );
+      case "game": {
+        if (!b.game) return null;
+        const activity = { game: b.game, contact: target?.id ?? "" };
+        return (
+          <div className="t-exercise">
+            <div className="t-game-copy">
+              <div className="t-subject">
+                <Gamepad2 /> Пробное задание
+              </div>
+              <h2>{title}</h2>
+              {text}
+            </div>
+            <div
+              className="t-game-host"
+              data-activity={portable ? JSON.stringify(activity) : undefined}
+            >
+              <TrialGame
+                key={JSON.stringify(b.game)}
+                {...activity}
+                onContact={
+                  portable || !target ? undefined : () => jump(target.id)
+                }
+              />
+            </div>
+          </div>
+        );
+      }
       case "about":
       case "text":
         return (
@@ -656,6 +736,7 @@ export function TeacherSite({
           <div className="t-end">
             <h2>{title}</h2>
             {text}
+            {sampleContact}
             {s.booking &&
               (live || mode === "preview" ? (
                 <Booking
@@ -725,13 +806,16 @@ export function TeacherSite({
       ref={root}
       className="teacher-page"
       style={vars}
+      data-cover={look}
+      data-portrait={s.image.startsWith("pic:")}
+      data-series={s.look}
       data-theme={s.theme}
       data-dark={dark}
       data-font={s.font}
       data-mode={mode}
     >
       <div className="t-inner" key={mode}>
-        {blocks.map((b) => {
+        {(thumbnail ? blocks.slice(0, 1) : blocks).map((b) => {
           const i = s.blocks.findIndex((z) => z.id === b.id);
           const fixed = i === 0 || i === s.blocks.length - 1;
           return (
@@ -739,7 +823,7 @@ export function TeacherSite({
               className="t-part"
               key={b.id}
               data-part={b.id}
-              id={"part-" + b.id}
+              id={thumbnail ? undefined : "part-" + b.id}
               data-kind={b.kind}
               data-tone={b.tone}
               data-layout={b.layout}
@@ -816,19 +900,21 @@ export function TeacherSite({
             </section>
           );
         })}
-        <footer className="t-bottom">
-          <span>© {s.name}</span>
-          {live && <DocLink id="privacy">Обработка данных</DocLink>}
-          {live && full && <a href="/cabinet/learn">Войти в кабинет</a>}
-          {live ? (
-            <a href="/">
-              <img src="/mark.svg" alt="" />
-              Сделано в «Паре»
-            </a>
-          ) : (
-            <span>Сделано в «Паре»</span>
-          )}
-        </footer>
+        {!thumbnail && (
+          <footer className="t-bottom">
+            <span>© {s.name}</span>
+            {live && <DocLink id="privacy">Обработка данных</DocLink>}
+            {live && full && <a href="/cabinet/learn">Войти в кабинет</a>}
+            {live ? (
+              <a href="/">
+                <img src="/mark.svg" alt="" />
+                Сделано в «Паре»
+              </a>
+            ) : (
+              <span>Сделано в «Паре»</span>
+            )}
+          </footer>
+        )}
       </div>
     </div>
   );
