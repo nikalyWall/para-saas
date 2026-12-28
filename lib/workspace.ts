@@ -1,7 +1,16 @@
-import { type DB, ok, str, botReady, pilotMode, Problem, num } from "./db";
+import {
+  type DB,
+  ok,
+  str,
+  botReady,
+  pilotMode,
+  Problem,
+  num,
+  paidSql,
+} from "./db";
 import { requireConfirmation, recordConfirmation } from "./confirmations";
 import { entitled } from "./plans";
-import { publicationError, type Site, type Space } from "./site";
+import { visibleSite, publicationError, type Site, type Space } from "./site";
 import { parseSite } from "./validate";
 import { person } from "./schedule";
 import { IANAZone } from "luxon";
@@ -9,8 +18,9 @@ import { settings } from "./actions";
 
 export async function space(d: DB, id: string): Promise<Space> {
   const w = await d.one(
-    `select w.teacher,w.email,w.plan,w.requested_plan requested,w.draft,w.revision,
-  w.published_revision published,case when w.published is not null then p.slug end slug,p.chat is not null linked
+    `select w.teacher,p.zone,w.email,w.plan,w.requested_plan requested,w.draft,w.revision,
+  ${paidSql} active,w.paid_until as "paidUntil",
+  w.published_revision published,case when w.published is not null and ${paidSql} then p.slug end slug,p.chat is not null linked
   from workspaces w join people p on p.id=w.teacher where w.teacher=$1`,
     [id],
   );
@@ -19,8 +29,23 @@ export async function space(d: DB, id: string): Promise<Space> {
     "select revision,created_at created,snapshot->'blocks'->0->>'title' title from releases where teacher=$1 order by revision desc limit 12",
     [id],
   );
+  const pictures = await d.rows(
+    "select id from portraits where teacher=$1 order by uploaded desc",
+    [id],
+  );
+  const orders = await d.rows(
+    'select plan,period,amount_minor as "amountMinor",created_at created,paid_until until from demo_orders where teacher=$1 order by created_at desc limit 6',
+    [id],
+  );
   return {
     ...w,
+    paidUntil: w.paidUntil?.toISOString() || null,
+    orders: orders.map((r) => ({
+      ...r,
+      created: r.created.toISOString(),
+      until: r.until.toISOString(),
+    })),
+    pictures: pictures.map((p) => "pic:" + p.id),
     pilot: pilotMode,
     botReady: botReady(),
     releases: releases.map((r) => ({ ...r, created: r.created.toISOString() })),
@@ -35,7 +60,9 @@ function revision(expected: any, actual: number) {
 }
 export async function edit(d: DB, id: string, x: any) {
   const w = await d.one(
-    "select revision,draft,plan,published_revision from workspaces where teacher=$1 for update",
+    "select revision,draft,plan,published_revision," +
+      paidSql +
+      " active from workspaces w where teacher=$1 for update",
     [id],
   );
   ok(w);
@@ -74,6 +101,8 @@ export async function edit(d: DB, id: string, x: any) {
       "update workspaces set draft=$2,revision=revision+1,changed_at=now() where teacher=$1 returning revision",
       [id, draft],
     );
+    await milestone(d, id, "edited");
+    if (draft.app) await milestone(d, id, "app");
     return { revision: result.revision };
   }
   ok(x.action === "publish");
@@ -85,6 +114,7 @@ export async function edit(d: DB, id: string, x: any) {
     x.distribute,
     "Разрешите публикацию выбранных данных.",
   );
+  ok(w.active, "Для публикации нужна тестовая оплата тарифа", 402);
   const row = await d.one(
     "insert into site_addresses(slug,teacher)values($1,$2) on conflict(slug) do update set slug=excluded.slug where site_addresses.teacher=excluded.teacher returning teacher",
     [site.slug, id],
@@ -98,7 +128,7 @@ export async function edit(d: DB, id: string, x: any) {
     price: site.price * 100,
     minutes: site.minutes,
     publish: entitled(w.plan, "booking") && site.booking,
-    place: p.info.place || "Ссылку пришлю перед занятием",
+    place: p.info.place || "Класс в «Паре»",
     address: p.info.address || "Адрес сообщу после подтверждения",
   };
   await d.rows("update people set name=$2,slug=$3,info=$4 where id=$1", [
@@ -120,21 +150,23 @@ export async function edit(d: DB, id: string, x: any) {
 }
 export async function publicSite(d: DB, slug: string) {
   const w = await d.one(
-    `select w.published,w.plan,p.slug from site_addresses a join workspaces w on w.teacher=a.teacher join people p on p.id=w.teacher where a.slug=$1 and w.published is not null`,
+    `select w.published,w.published_revision,w.plan,p.slug from site_addresses a join workspaces w on w.teacher=a.teacher join people p on p.id=w.teacher where a.slug=$1 and w.published is not null and ${paidSql}`,
     [slug],
   );
   if (!w) return null;
   const s: Site = w.published;
   // Never put hidden sections, private meeting details, email, calendar or a full workspace in public page props.
-  const blocks = s.blocks
-    .filter((b) => b.visible)
-    .map((b) => ({ ...b, image: b.kind === "photo" ? b.image : "none" }));
   const site: Site = {
-    ...s,
-    blocks,
+    ...visibleSite(s),
     booking: entitled(w.plan, "booking") && s.booking,
+    inquiry: entitled(w.plan, "crm") && s.inquiry,
   };
-  return { site, slug: w.slug as string, full: entitled(w.plan, "portal") };
+  return {
+    site,
+    revision: w.published_revision as number,
+    slug: w.slug as string,
+    full: entitled(w.plan, "lessons"),
+  };
 }
 export async function updateTimetable(d: DB, id: string, x: any) {
   const me = await person(d, id);
@@ -146,7 +178,7 @@ export async function updateTimetable(d: DB, id: string, x: any) {
   );
   const address =
     str(x.address || "", 300, true) || "Адрес сообщу после подтверждения";
-  const place = str(x.place || "", 300, true) || "Ссылку пришлю перед занятием";
+  const place = str(x.place || "", 300, true) || "Класс в «Паре»";
   await settings(d, me, {
     ...p,
     ...me.prefs,
@@ -177,4 +209,20 @@ export async function addressAvailable(d: DB, teacher: string, slug: string) {
     [slug, teacher],
   );
   return { available: r?.allowed ?? true };
+}
+
+export async function milestone(d: DB, teacher: string, step: unknown) {
+  ok(
+    typeof step === "string" &&
+      ["edited", "app", "preview", "pricing", "checkout", "declined"].includes(
+        step,
+      ),
+    "Неизвестный шаг",
+    400,
+  );
+  await d.rows(
+    "insert into studio_steps(teacher,step) values($1,$2) on conflict do nothing",
+    [teacher, step],
+  );
+  return { ok: true };
 }

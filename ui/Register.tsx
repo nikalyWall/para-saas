@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import { Alert, Field, Logo, Pass } from "./Basics";
-import { plans, planIds, rub, type Plan } from "../lib/plans";
+import GlassButton from "@/components/liquid-glass/glass-button";
+import { firstDraft, type Subject } from "../lib/site-start";
+import { lessonTemplates, type LessonTemplate } from "../lib/site-presets";
+import { Alert, Field, Logo, Pass, useFormReady } from "./Basics";
+import { type Plan } from "../lib/plans";
 import type { Site } from "../lib/site";
 import { post, message } from "../lib/client";
 import { Agreements, DocLink } from "./Documents";
@@ -10,10 +13,12 @@ import { readGuest, forgetGuest } from "./guest";
 
 type FormProps = {
   plan: Plan;
-  choose: (plan: Plan) => void;
+  subject?: Subject;
+  preset?: LessonTemplate;
+
   pilot: boolean;
   draft?: Site;
-  embedded?: boolean;
+
   busy: boolean;
   setBusy: (v: boolean) => void;
   complete: () => Promise<void> | void;
@@ -21,17 +26,20 @@ type FormProps = {
 
 export function RegistrationForm({
   plan,
-  choose,
+  subject,
+  preset,
+
   pilot,
   draft,
-  embedded = false,
+
   busy,
   setBusy,
   complete,
 }: FormProps) {
   const [error, warn] = useState("");
+  const ready = useFormReady();
   const [include, keep] = useState(true);
-  const useSite = !!draft && (embedded || include);
+  const useSite = !!draft && include;
 
   async function register(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -53,7 +61,7 @@ export function RegistrationForm({
         processing: data.processing === "on",
         edition: legalEdition,
         plan,
-        draft: useSite ? { ...draft, name } : undefined,
+        draft: useSite ? { ...draft, name } : firstDraft(name, subject, preset),
       });
       if (useSite) forgetGuest();
       await complete();
@@ -66,29 +74,7 @@ export function RegistrationForm({
 
   return (
     <form className="w-stack" method="post" onSubmit={register}>
-      {embedded && (
-        <p>
-          Создайте аккаунт, чтобы сохранить черновик, вернуться к нему позже и
-          опубликовать страницу.
-        </p>
-      )}
-      <label className="w-label">
-        Тариф
-        <select
-          aria-label="Тариф"
-          className="w-input"
-          value={plan}
-          disabled={busy}
-          onChange={(e) => choose(e.target.value as Plan)}
-        >
-          {planIds.map((p) => (
-            <option value={p} key={p}>
-              {plans[p].title} · {rub(plans[p].monthly)}/мес.
-            </option>
-          ))}
-        </select>
-      </label>
-      {draft && !embedded && (
+      {draft && (
         <label className="w-check">
           <input
             type="checkbox"
@@ -122,23 +108,22 @@ export function RegistrationForm({
       <Pass newPass />
       <p className="w-hint">
         {pilot
-          ? "Демо без оплаты. Используйте вымышленное имя, тестовую почту и отдельный пароль."
-          : plan === "site"
-            ? "Списание денег при регистрации не предусмотрено."
-            : "Отправим заявку на выбранный тариф. До подтверждения доступен «Сайт». Списаний нет."}
+          ? "Тестовый режим. Укажите вымышленное имя, почту и отдельный пароль."
+          : "При регистрации платить не нужно."}
         <br />
         <DocLink id="privacy">Политика обработки данных</DocLink>
       </p>
       <Agreements />
       <Alert error={error} />
-      <button className="w-button bright" disabled={busy}>
-        {busy
-          ? "Создаём аккаунт…"
-          : embedded
-            ? "Создать аккаунт и сохранить"
-            : "Зарегистрироваться"}
-      </button>
-      <a className="w-link" href={embedded ? "/login" : "/login?plan=" + plan}>
+      <GlassButton
+        type="submit"
+        material="tinted"
+        className="w-button bright para-main-action"
+        disabled={busy || !ready}
+      >
+        {busy ? "Создаём аккаунт…" : "Зарегистрироваться"}
+      </GlassButton>
+      <a className="w-link" href="/login">
         Уже есть аккаунт? Войти
       </a>
     </form>
@@ -146,13 +131,19 @@ export function RegistrationForm({
 }
 
 export function Register({
+  annual,
   initial,
+  subject,
+  preset,
   pilot,
 }: {
+  annual: boolean;
+  subject?: Subject;
+  preset?: LessonTemplate;
   initial: Plan;
   pilot: boolean;
 }) {
-  const [plan, change] = useState(initial);
+  const plan = initial;
   const [busy, wait] = useState(false);
   const [draft, load] = useState<Site>();
   useEffect(() => {
@@ -164,21 +155,32 @@ export function Register({
         <Logo />
         <section>
           <h1>Создать аккаунт</h1>
+          <p>
+            Соберите сайт и приложение для своих учеников бесплатно.{" "}
+            {pilot
+              ? "Тестовая оплата понадобится только для публикации. Карта не нужна."
+              : "Выберите тариф перед публикацией."}
+          </p>
+          {(subject || preset) && !draft && (
+            <div className="register-topic">
+              Ваш макет · {preset ? lessonTemplates[preset].label : subject}
+            </div>
+          )}
           <RegistrationForm
             plan={plan}
-            choose={(next) => {
-              change(next);
-              history.replaceState(history.state, "", "/register?plan=" + next);
-            }}
+            subject={subject}
+            preset={preset}
             pilot={pilot}
             draft={draft}
             busy={busy}
             setBusy={wait}
-            complete={() => location.replace("/studio")}
+            complete={() =>
+              location.replace(annual ? "/studio?term=year" : "/studio")
+            }
           />
         </section>
         <a className="w-hint" href="/#pricing">
-          Вернуться к тарифам
+          Посмотреть тарифы
         </a>
       </div>
     </main>

@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import { validWindow } from "./windows";
-import { DB, env, ok, botReady } from "./db";
-import { Button, defaults, money, cost, Prefs, lessonFormat } from "./shared";
+import { DB, env, ok, botReady, activePlanSql } from "./db";
+import { Button, defaults, Prefs, lessonFormat } from "./shared";
 import { lessonQuery, person } from "./schedule";
 export const btn = (label: string, key: string): Button => ({ label, key });
 export function actions(l: any, teacher: boolean) {
@@ -170,8 +170,7 @@ export async function signal(d: DB, id: string, kind: string, actor?: string) {
         stamp(s) +
         ". " +
         l.minutes +
-        " мин, " +
-        money(cost(l.rate, l.minutes)) +
+        " мин" +
         ". Тебе подходит это время?",
       actions(l, false),
       l,
@@ -267,7 +266,7 @@ export async function deliverBatch(
   const rows = await d.rows(
     `select n.*,p.chat,p.zone,p.prefs,l.status,l.begins,l.version actual from notices n join people p on p.id=n.recipient left join lessons l on l.id=n.lesson
  join workspaces w on w.teacher=coalesce(l.teacher,(select teacher from roster where student=p.id),p.id)
- where w.plan='full' and n.delivery='pending' and n.due<=$1 order by n.due,n.id limit $2 for update of w,n skip locked`,
+ where ${activePlanSql}='full' and n.delivery='pending' and n.due<=$1 order by n.due,n.id limit $2 for update of w,n skip locked`,
     [d.now.toISO(), send ? 1 : 200],
   );
   for (const n of rows) {

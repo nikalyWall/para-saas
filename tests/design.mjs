@@ -32,9 +32,6 @@ async function settle(page) {
 async function geometry(page) {
   return page.evaluate(() =>
     [
-      ".para-hero h1",
-      ".para-hero p",
-      ".para-subjects",
       "#teacher",
       "#teacher-title",
       ".para-desk",
@@ -65,20 +62,19 @@ async function compare(width, height) {
     await Promise.all([before, page].map(settle));
     const old = await geometry(before),
       now = await geometry(page);
+    // The glass landing has its own verified full-viewport reference. The
+    // earlier promo is retained separately to check the original media layout.
+    await page.waitForTimeout(500);
+    const png = await page.screenshot({
+      path: ".local/landing-" + width + ".png",
+      animations: "disabled",
+    });
     const [a, b] = await Promise.all(
-      [before, page].map(async (p, i) => {
-        const png = await p.screenshot({
-          path: ".local/" + (i ? "landing-" : "reference-") + width + ".png",
-          animations: "disabled",
-        });
-        // Only the header links change in the opening viewport.
-        return sharp(png)
-          .extract({ left: 0, top: 58, width, height: height - 58 })
-          .removeAlpha()
-          .raw()
-          .toBuffer();
-      }),
+      ["tests/fixtures/liquid/landing-" + width + ".png", png].map((source) =>
+        sharp(source).removeAlpha().raw().toBuffer(),
+      ),
     );
+    assert.equal(a.length, b.length);
     let changed = 0;
     for (let i = 0; i < a.length; i += 3)
       if (
@@ -91,17 +87,16 @@ async function compare(width, height) {
     const delta = changed / (a.length / 3);
     console.log(
       width,
-      "Изменение пикселей первого экрана под шапкой",
+      "Отличие от эталона Liquid Glass",
       (delta * 100).toFixed(3) + "%",
     );
-    for (const [i, row] of now.entries())
-      if (row.slice(1).some((n, k) => Math.abs(n - old[i][k + 1]) > 1))
-        console.log("Размеры изменились", old[i], row);
     await page
       .locator("header")
       .getByRole("link", { name: "Создать сайт", exact: true })
       .click();
-    await page.waitForURL("**/#pricing");
+    await page.waitForURL("**/register");
+    assert.equal(await page.getByLabel("Тариф", { exact: true }).count(), 0);
+    await page.goto("/#pricing");
     await page.waitForFunction(
       () => {
         const top = document
@@ -121,12 +116,23 @@ async function compare(width, height) {
       fullPage: true,
     });
     assert.ok(delta < 0.01, "Изменился первый экран " + width);
-    for (const [i, row] of now.entries())
-      for (const [j, n] of row.slice(1).entries())
-        assert.ok(
-          Math.abs(n - old[i][j + 1]) <= 1,
-          row[0] + " ширина/высота или отступы",
-        );
+    // New copy, controls and section padding affect vertical position.
+    // Keep media sizes, gutters, non-overlap and original aspect ratios.
+    for (const [i, row] of now.entries()) {
+      const [name, top, left, w, h] = row;
+      assert.ok(
+        Math.abs(left - old[i][2]) <= 1 && Math.abs(w - old[i][3]) <= 1,
+        name + " границы",
+      );
+      if (!["#teacher", "#family"].includes(name))
+        assert.ok(Math.abs(h - old[i][4]) <= 1, name + " высота");
+      if (i > 0) assert.ok(top >= now[i - 1][1], name + " порядок блоков");
+    }
+    const beforeLesson = now.find((r) => r[0] === ".para-desk");
+    assert.ok(
+      now.find((r) => r[0] === "#lesson")[1] >=
+        beforeLesson[1] + beforeLesson[4] - 1,
+    );
   } finally {
     await before.close();
     await page.close();
@@ -156,16 +162,40 @@ async function links() {
         ].filter(
           (e) => e.closest(".para-nav") && e.getBoundingClientRect().width > 0,
         );
+        const header = document
+          .querySelector(".para-nav")
+          .getBoundingClientRect();
         const invalid = boxes
           .filter((e) => {
             const b = e.getBoundingClientRect();
+            // The optical canvas extends past the hit target. Measure the
+            // actual text and hit target independently of decorative pixels.
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            const text = [...range.getClientRects()].filter(
+              (r) => r.width && r.height && r.height < 32,
+            );
+            const hit = document.elementFromPoint(
+              b.left + b.width / 2,
+              b.top + b.height / 2,
+            );
             return (
               b.left < 0 ||
               b.right > innerWidth + 0.5 ||
-              b.top < 0 ||
-              b.bottom > 57 ||
-              e.scrollWidth > e.clientWidth + 1 ||
-              e.scrollHeight > e.clientHeight + 1
+              b.top < header.top - 0.5 ||
+              b.bottom > header.bottom + 0.5 ||
+              b.bottom > 80 ||
+              !e.contains(hit) ||
+              (e.hasAttribute("data-glass-host")
+                ? text.some(
+                    (r) =>
+                      r.left < b.left - 1 ||
+                      r.right > b.right + 1 ||
+                      r.bottom > b.bottom + 1 ||
+                      r.top < b.top - 1,
+                  )
+                : e.scrollWidth > e.clientWidth + 1 ||
+                  e.scrollHeight > e.clientHeight + 1)
             );
           })
           .map((e) => [

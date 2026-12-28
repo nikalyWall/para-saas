@@ -25,7 +25,7 @@ export function SiteArt({
       alt={alt}
       src={item.src}
       fetchPriority={priority ? "high" : "auto"}
-      loading={priority || preview ? "eager" : "lazy"}
+      loading={priority ? "eager" : "lazy"}
     />
   );
 }

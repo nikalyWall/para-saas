@@ -9,8 +9,8 @@ export async function currentFamily() {
   const raw = (await cookies()).get(familyCookie)?.value;
   return raw ? invoke("family", raw) : null;
 }
-/** Public navigation only needs the plan, never a teacher's draft or contact details. */
-export async function currentPlan() {
+/** Public navigation only needs the chosen plan and whether it is active. */
+export async function currentAccess() {
   const raw = (await cookies()).get(ownerCookie)?.value;
   return raw ? invoke("plan", raw) : null;
 }

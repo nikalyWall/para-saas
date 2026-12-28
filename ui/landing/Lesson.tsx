@@ -1,3 +1,4 @@
+import GlassButton from "@/components/liquid-glass/glass-button";
 import { useRef, useState } from "react";
 import { EmotionCat } from "../../app/EmotionCat";
 import { Check, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
@@ -39,10 +40,15 @@ export default function Lesson({
             ? "Родитель видит, что Максим был на занятии."
             : "Попробуйте на учебном примере."}
         </p>
-        <button className="para-action" onClick={toggle}>
-          {done ? <RotateCcw /> : <Check />}
+        <GlassButton
+          material="tinted"
+          className="para-action"
+          onClick={toggle}
+          icon={done ? <RotateCcw /> : <Check />}
+          iconPosition="start"
+        >
           {done ? "Повторить" : "Урок проведён"}
-        </button>
+        </GlassButton>
         <button className="para-film-link" onClick={film}>
           <Play /> Смотреть видео
         </button>

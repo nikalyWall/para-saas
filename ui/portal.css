@@ -109,3 +109,9 @@
     }
   }
 }
+.work a.f-class {
+  margin-top: 12px;
+  min-height: 44px;
+  border-radius: 22px;
+  justify-content: center;
+}

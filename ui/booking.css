@@ -75,3 +75,33 @@
   padding: 10px;
   border-radius: 10px;
 }
+.teacher-page .b-choice {
+  display: grid;
+  gap: 6px;
+  margin: 18px 0;
+  font-size: 14px;
+  text-align: left;
+}
+.teacher-page .b-choice select {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: var(--sheet);
+  padding: 12px;
+  border: 1px solid var(--line-t);
+  border-radius: 10px;
+}
+.teacher-page .booking form[hidden] {
+  display: none;
+}
+.teacher-page .t-inquiry .b-choice {
+  margin: 0;
+}
+.teacher-page .booking form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.teacher-page .booking .b-choice {
+  grid-template-columns: minmax(0, 1fr);
+}

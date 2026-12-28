@@ -9,6 +9,13 @@ import {
 import { Check, Copy, Eye, EyeOff, X, LogOut } from "lucide-react";
 import { post, copy, message } from "../lib/client";
 import "./work.css";
+// An early submit must never fall back to a native POST to the page route.
+export function useFormReady() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  return ready;
+}
+
 export function Logo({ href = "/" }: { href?: string }) {
   return (
     <a href={href} className="w-logo" aria-label="Пара, на главную">

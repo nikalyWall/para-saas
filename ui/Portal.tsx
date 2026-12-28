@@ -1,8 +1,11 @@
 "use client";
+import GlassButton from "@/components/liquid-glass/glass-button";
 import { EmotionCat } from "../app/EmotionCat";
 import { useEffect, useState, useRef } from "react";
 import {
   BookOpen,
+  Smartphone,
+  Video,
   CalendarDays,
   CalendarPlus,
   Check,
@@ -10,18 +13,21 @@ import {
   MessageCircle,
   RefreshCw,
   Settings,
-  Wallet,
   ArrowUpRight,
 } from "lucide-react";
 import {
+  shortDate,
   local,
-  money,
   meetingName,
   duration,
   type Meeting,
 } from "../lib/shared";
 import { post, message, ApiError } from "../lib/client";
 import { Logo, Sheet, Exit, Alert } from "./Basics";
+import { StudyPanel, StudyTabs } from "./Study";
+import type { Study } from "../lib/study-model";
+import { roomLink } from "../lib/classroom-model";
+import { appUrl, type AppView } from "../lib/app-design";
 import { RegisterApp, InstallButton } from "./Install";
 import { BotPanel, Thread } from "./FamilyTools";
 import { Times } from "./Times";
@@ -33,7 +39,6 @@ type Entry = {
   ends: string;
   minutes: number;
   fact: number;
-  cost: number;
   status: string;
   meeting: Meeting;
   reply: string;
@@ -42,7 +47,9 @@ type Entry = {
   place: string;
   version: number;
 };
+export type Diary = Data;
 type Data = {
+  app: AppView | null;
   workspace: string;
   student: string;
   teacher: string;
@@ -51,18 +58,20 @@ type Data = {
   now: string;
   zone: string;
   homework: string;
+  study: Study;
   lessons: Entry[];
-  payments: { amount: number; paid: string }[];
   options: Meeting[];
   starts: string[];
   minutes: number;
-  amount: number;
   botReady: boolean;
   linked: boolean;
 };
-type Popup = "settings" | "book" | "move" | "cancel" | "balance" | "history";
+type Popup = "settings" | "book" | "move" | "cancel" | "history";
+const historyReplace = (key: string) =>
+  window.history.replaceState(null, "", "#" + key);
 export function Portal({ initial }: { initial: Data }) {
   const [s, set] = useState(initial);
+  const [tab, display] = useState<"homework" | "materials">("homework");
   const [modal, toggle] = useState<Popup | null>(null),
     [active, choose] = useState<Entry>();
   const [busy, wait] = useState(false),
@@ -73,7 +82,7 @@ export function Portal({ initial }: { initial: Data }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(null);
   const student = s.role === "student";
   const fmt = (iso: string) =>
-    local(iso, s.zone).toFormat("ccc, d MMMM в HH:mm");
+    shortDate(local(iso, s.zone), "ccc, d MMMM в HH:mm");
   const time = Date.parse(s.now);
   const ahead = s.lessons
     .filter(
@@ -86,8 +95,6 @@ export function Portal({ initial }: { initial: Data }) {
   );
   const settled = history.filter((l) => l.status === "done");
   const missed = history.filter((l) => l.status === "absent").length;
-  const cost = settled.reduce((sum, l) => sum + l.cost, 0);
-  const paid = s.payments.reduce((sum, p) => sum + p.amount, 0);
   function open(which: Popup | null, l?: Entry) {
     if (busy) return;
     toggle(which);
@@ -125,6 +132,22 @@ export function Portal({ initial }: { initial: Data }) {
       problem(e);
     }
   }
+  useEffect(() => {
+    const sync = () => {
+      const key = location.hash.slice(1);
+      if (key === "history") open(key);
+      if (key === "materials" || key === "homework") display(key);
+      if (
+        ["homework", "schedule", "classroom", "chat", "materials"].includes(key)
+      )
+        requestAnimationFrame(() =>
+          document.getElementById(key)?.scrollIntoView(),
+        );
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   useEffect(() => {
     const refresh = () => {
       if (!document.hidden && !busy && !modal) load();
@@ -193,7 +216,22 @@ export function Portal({ initial }: { initial: Data }) {
         <p>
           {meetingName(l.meeting)} · {duration(l.minutes)}
         </p>
-        {!!l.place && (
+        {l.status === "planned" && l.meeting === "online" && (
+          <GlassButton
+            asChild
+            material="tinted"
+            icon={<Video />}
+            iconPosition="start"
+          >
+            <a
+              className="w-button bright f-class para-main-action"
+              href={roomLink(l.id, true)}
+            >
+              {student ? "Перейти в класс" : "Наблюдать за уроком"}
+            </a>
+          </GlassButton>
+        )}
+        {!!l.place && l.place !== "Класс в «Паре»" && (
           <p>
             {/^https:\/\//i.test(l.place) && l.meeting === "online" ? (
               <a
@@ -271,11 +309,20 @@ export function Portal({ initial }: { initial: Data }) {
   }
   return (
     <main className="work">
-      <RegisterApp role="learn" enabled />
+      <RegisterApp role="learn" enabled={!!s.app} />
       <div className="family">
         <header className="w-flex spread">
           <Logo />
           <div className="w-flex">
+            {s.app && (
+              <a
+                className="w-icon"
+                aria-label="Приложение"
+                href={appUrl(s.app)}
+              >
+                <Smartphone />
+              </a>
+            )}
             <a href="#chat" className="w-icon" aria-label="К чату">
               <MessageCircle />
             </a>
@@ -310,16 +357,21 @@ export function Portal({ initial }: { initial: Data }) {
         </div>
         {!modal && <Alert error={error} />}
         <div className="f-grid">
-          <div className="w-stack">
-            <div className="w-flex spread wrap">
+          <div className="w-stack" id="classroom">
+            <div className="w-flex spread wrap" id="schedule">
               <h2>
                 <CalendarDays /> Занятия
               </h2>
               {student && s.starts.length > 0 && (
-                <button className="w-button" onClick={() => open("book")}>
-                  <CalendarPlus />
+                <GlassButton
+                  material="tinted"
+                  className="w-button"
+                  onClick={() => open("book")}
+                  icon={<CalendarPlus />}
+                  iconPosition="start"
+                >
                   Записаться
-                </button>
+                </GlassButton>
               )}
             </div>
             <p className="w-hint">
@@ -348,29 +400,39 @@ export function Portal({ initial }: { initial: Data }) {
             </section>
           </div>
           <div className="w-stack">
-            <section className="w-card w-stack">
-              <h2>
-                <BookOpen /> Домашнее задание
-              </h2>
-              <p className="f-task">
-                {s.homework || "Преподаватель пока не добавил задание."}
-              </p>
-            </section>
-            <section className="w-card w-stack">
-              <h2>
-                <Wallet /> Расчёты
-              </h2>
-              <p>
-                {cost > paid
-                  ? "Осталось оплатить " + money(cost - paid)
-                  : paid > cost
-                    ? "Аванс " + money(paid - cost)
-                    : "Долга нет"}
-              </p>
-              <button className="w-link" onClick={() => open("balance")}>
-                История оплат <ArrowUpRight />
-              </button>
-            </section>
+            <div className="w-card w-stack" id="homework">
+              <div id="materials">
+                <StudyTabs
+                  tab={tab}
+                  change={(next) => {
+                    if (next !== "classroom") {
+                      display(next);
+                      historyReplace(next);
+                    }
+                  }}
+                />
+              </div>
+              <StudyPanel
+                role={s.role}
+                workspace={s.workspace}
+                zone={s.zone}
+                lessons={s.lessons}
+                study={s.study}
+                tab={tab}
+                refresh={load}
+                external={s.app?.materials}
+              />
+              {tab === "homework" && s.homework && (
+                <div className="w-stack">
+                  <h2>
+                    <BookOpen />
+                    Домашнее задание
+                  </h2>
+                  <p className="f-task">{s.homework}</p>
+                </div>
+              )}
+            </div>
+
             <div className="w-card" id="chat">
               <Thread who={s.role} workspace={s.workspace} />
             </div>
@@ -385,7 +447,7 @@ export function Portal({ initial }: { initial: Data }) {
               move: "Предложить перенос",
               cancel: "Отменить запись?",
               book: "Записаться на урок",
-              balance: "История оплат",
+
               history: "Дневник занятий",
             }[modal]
           }
@@ -394,7 +456,7 @@ export function Portal({ initial }: { initial: Data }) {
           <Alert error={error} />
           {modal === "settings" && (
             <>
-              <InstallButton />
+              {s.app && <InstallButton />}
               {student && (
                 <BotPanel
                   workspace={s.workspace}
@@ -430,11 +492,7 @@ export function Portal({ initial }: { initial: Data }) {
             <>
               <p>
                 {modal === "book"
-                  ? s.subject +
-                    " · " +
-                    duration(s.minutes) +
-                    " · " +
-                    money(s.amount)
+                  ? s.subject + " · " + duration(s.minutes)
                   : "Урок останется в расписании до подтверждения переноса."}
               </p>
               <Times
@@ -464,22 +522,6 @@ export function Portal({ initial }: { initial: Data }) {
               </button>
             </>
           )}
-          {modal === "balance" && (
-            <>
-              <p>
-                За проведённые занятия · {money(cost)}
-                <br />
-                Получено · {money(paid)}
-              </p>
-              {s.payments.map((p, i) => (
-                <div key={i} className="w-flex spread">
-                  <span>{local(p.paid, s.zone).toFormat("d MMMM yyyy")}</span>
-                  <strong>{money(p.amount)}</strong>
-                </div>
-              ))}
-              {!s.payments.length && <p className="w-hint">Оплат пока нет.</p>}
-            </>
-          )}
           {modal === "history" && (
             <>
               {!history.length && <p>Здесь появится история занятий.</p>}
@@ -490,10 +532,7 @@ export function Portal({ initial }: { initial: Data }) {
                   </b>
                   <p>
                     {l.status === "done"
-                      ? "Проведено · " +
-                        duration(l.fact) +
-                        " · " +
-                        money(l.cost)
+                      ? "Проведено · " + duration(l.fact)
                       : l.status === "absent"
                         ? "Пропуск"
                         : l.status === "cancel"

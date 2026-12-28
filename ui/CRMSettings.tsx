@@ -221,15 +221,21 @@ export function SettingsView({
               />
             </section>
             <section className="panel">
-              <InstallButton />
+              {(s as Dashboard).app ? (
+                <InstallButton />
+              ) : (
+                <a className="link" href="/studio?tab=app">
+                  Настроить мобильное приложение
+                </a>
+              )}
             </section>
           </>
         ) : (
           <section className="panel stack">
             <h3>Кабинеты для семьи</h3>
             <p>
-              В тарифе «Вся Пара» есть доступ для ученика и родителя,
-              Telegram-бот и установка приложения.
+              В тарифе «Вся Пара» есть доступ для родителя, Telegram-бот и
+              установка приложения.
             </p>
             <a className="link" href="/account#plans">
               Сравнить тарифы
@@ -266,11 +272,13 @@ export function FamilyDialog({
   return (
     <Dialog title={card.name}>
       <small>
-        Откройте доступ только самому ученику и его родителю. Отправьте каждому
-        свою ссылку. Она действует сутки и открывает кабинет на одном
-        устройстве.
+        Ссылка действует сутки и открывает кабинет на одном устройстве.
+        {data.plan === "full"
+          ? " У ученика и родителя разные ссылки. Родитель сможет наблюдать за всеми онлайн-уроками своего ребёнка."
+          : " Отправьте ссылку ученику. Для доступа родителя нужен тариф «Вся Пара»."}
       </small>
       {(["student", "parent"] as const).map((role) => {
+        if (role === "parent" && data.plan !== "full") return null;
         const access = data.grants.filter(
           (g) => g.student === student && g.role === role,
         );
@@ -291,7 +299,7 @@ export function FamilyDialog({
             <small>
               {role === "student"
                 ? "Уроки, переносы, задания и чат"
-                : "Дневник, посещаемость, баланс и чат"}
+                : "Наблюдение за занятиями, дневник и чат"}
             </small>
             <div className="actions">
               <button

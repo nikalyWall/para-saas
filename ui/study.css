@@ -1,0 +1,406 @@
+.study-overlay.work {
+  display: contents;
+  min-height: 0;
+}
+.study-overlay .w-sheet {
+  width: min(565px, calc(100% - 24px));
+}
+.study-overlay .w-sheet textarea {
+  min-height: 115px;
+  resize: vertical;
+  line-height: 1.55;
+}
+.study-overlay .w-sheet form {
+  min-width: 0;
+}
+.study-overlay .w-sheet .w-label {
+  min-width: 0;
+}
+.study-overlay .w-sheet .w-label :is(input, textarea, select) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.study-overlay .w-sheet h2,
+.study-detail b {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.study-overlay .w-sheet .w-icon {
+  flex-shrink: 0;
+}
+.learn-box,
+.study-detail {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.learn-box {
+  --study-muted: var(--muted, #bbc7db);
+  --study-border: var(--line, #ffffff26);
+  --study-panel: var(--soft, #ffffff0a);
+}
+.learn-family {
+  --study-panel: #ffffff08;
+  --study-border: #ffffff1a;
+  --study-muted: #bbc6d8;
+  container-type: inline-size;
+}
+.learn-teacher {
+  padding: clamp(16px, 2.4vw, 32px);
+  border: 1px solid var(--study-border);
+  background: var(--surface);
+  border-radius: var(--rad);
+}
+.study-nav {
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+}
+.study-nav .glass-segments {
+  max-width: 100%;
+  box-shadow:
+    0 6px 26px #0001,
+    inset 0 1px #ffffff38;
+  background: #ffffff0b;
+  border: 1px solid #ffffff20;
+  display: inline-flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 32px;
+  isolation: isolate;
+}
+[data-look] .study-nav .glass-segments button,
+.study-nav .glass-segments button {
+  position: relative;
+  padding-inline: clamp(9px, 2vw, 21px);
+  height: 40px;
+  line-height: 1;
+  font-size: 14px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 38px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  color: inherit;
+  background: transparent;
+  transition: background 0.22s;
+}
+.study-nav [data-glass-highlight] {
+  background-color: #b3d5ff28;
+  box-shadow:
+    inset 0 1px 3px #ffffff32,
+    0 1px 8px #0001;
+}
+[data-look]:not([data-look="glass"])
+  .try-app
+  .study-nav
+  [data-glass-highlight] {
+  background: var(--soft);
+}
+.learn-top,
+.learn-listbar,
+.learn-top h2,
+.study-url,
+.study-access,
+.learn-note,
+.learn-listbar > div,
+.study-detail b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.learn-top,
+.learn-listbar,
+.study-access {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.learn-top h2 {
+  margin: 0;
+  font-size: 22px;
+  gap: 10px;
+}
+.learn-box h2 svg,
+.learn-box .study-item > svg {
+  width: 20px;
+  height: 20px;
+}
+.learn-listbar select {
+  width: auto;
+  max-width: 100%;
+  font-size: 14px;
+}
+.learn-listbar > div {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-look] .learn-listbar button,
+.learn-listbar button {
+  font-size: 13px;
+  border: 1px solid transparent;
+  color: var(--study-muted);
+  min-height: 38px;
+  padding: 5px 12px;
+  border-radius: 40px;
+  background: transparent;
+  line-height: 1.2;
+}
+[data-look] .learn-listbar button[aria-pressed="true"] {
+  color: inherit;
+  background: var(--study-panel);
+  border-color: var(--study-border);
+}
+.study-overlay .study-primary,
+.learn-box .study-primary,
+.try-app .learn-box .study-primary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  background: #1f61ce;
+  color: white;
+  border: 1px solid #ffffff40;
+  border-radius: 42px;
+  font-size: 14px;
+  font-weight: 650;
+  box-shadow:
+    inset 0 1px 2px #dce5ff55,
+    0 4px 16px #1139881a;
+  padding: 10px 20px;
+}
+.learn-box .study-primary svg {
+  width: 17px;
+  height: 17px;
+}
+[data-look] .learn-box .study-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: start;
+  padding: 17px 18px;
+  font-size: 15px;
+  text-align: left;
+  border: 1px solid var(--study-border);
+  border-radius: 19px;
+  background: var(--study-panel);
+  color: inherit;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-look] .learn-box .study-item:hover {
+  border-color: #86b4e8;
+}
+.study-item span {
+  display: grid;
+  gap: 5px;
+  margin-right: auto;
+  min-width: 0;
+}
+.study-item b {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.study-item small {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--study-muted);
+}
+.study-item small svg {
+  width: 14px;
+  height: 14px;
+}
+.study-item small[data-late="true"] {
+  color: var(--debt, #ffc6a4);
+}
+.study-item em {
+  font-size: 12px;
+  background: #8ebeff1c;
+  color: var(--accent, #b9dbff);
+  border-radius: 30px;
+  font-weight: 650;
+  font-style: normal;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+.study-item[data-status="revision"] em {
+  background: #ff985125;
+  color: var(--debt, #ffc6a4);
+}
+.study-item[data-status="accepted"] em {
+  background: #37c58025;
+  color: inherit;
+}
+.learn-box .study-empty,
+.learn-note {
+  color: var(--study-muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
+.learn-note svg {
+  width: 18px;
+  height: 18px;
+  color: #62c397;
+}
+.study-detail {
+  border: 1px solid #dee5ff1e;
+  border-radius: 18px;
+  padding: 16px;
+  gap: 8px;
+  background: #cbe1ff08;
+}
+.study-detail[data-step="submitted"] {
+  background: #5b9cff15;
+  border-color: #509afe44;
+}
+.study-detail[data-step="accepted"] {
+  background: #3fda9110;
+  border-color: #48d7963a;
+}
+.study-detail small {
+  color: #c4cce1;
+}
+.study-overlay p.study-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #f1f3fc;
+}
+.study-url {
+  color: #9bc5ff;
+  overflow-wrap: anywhere;
+  font-weight: 620;
+  font-size: 14px;
+  gap: 6px;
+}
+.study-url svg,
+.study-detail b svg {
+  width: 16px;
+  height: 16px;
+}
+.study-images {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.study-images :is(a, div, label) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: min(22%, 106px);
+  background: #ffffff09;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.study-images img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.study-images button {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  background: #080e1cc7;
+  width: 28px;
+  height: 28px;
+  border-radius: 24px;
+  display: grid;
+  place-items: center;
+}
+.study-images label.study-upload {
+  align-content: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 660;
+  border: 1px dashed #ffffff47;
+}
+.study-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.study-upload:focus-within {
+  outline: 2px solid #8fc1fc;
+}
+.study-access span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@container (max-width:440px) {
+  [data-look] .learn-family .study-item {
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 12px;
+  }
+  .learn-family .study-item span {
+    width: 100%;
+  }
+  .learn-family .study-item > svg:last-child {
+    margin-left: auto;
+  }
+  .learn-family .learn-listbar button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+}
+@media (max-width: 670px) {
+  .study-nav .glass-segments {
+    width: 100%;
+  }
+  [data-look] .study-nav .glass-segments button {
+    flex: auto;
+    font-size: clamp(11px, 3.3vw, 14px);
+    padding-inline: 6px;
+  }
+  [data-look] .learn-teacher .study-item {
+    flex-wrap: wrap;
+    padding: 14px;
+    gap: 8px;
+  }
+  .learn-teacher .study-item span {
+    width: 100%;
+  }
+  .learn-teacher .study-item > svg:first-child {
+    display: none;
+  }
+  .learn-teacher .study-item > svg:last-child {
+    margin-left: auto;
+  }
+  .learn-teacher .learn-listbar button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .learn-teacher .learn-listbar select {
+    width: 100%;
+  }
+  .study-overlay .w-sheet > section {
+    padding: 18px;
+    gap: 14px;
+  }
+  .learn-top h2,
+  .family .learn-top h2 {
+    font-size: 19px;
+  }
+}
+.learn-box a.study-item {
+  cursor: pointer;
+  text-decoration: none;
+}
+.learn-box h3 {
+  margin: 8px 0 0;
+  font-size: 17px;
+  font-weight: 625;
+}

@@ -2,8 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerCookie } from "../../../lib/account";
 import { invoke } from "../../../lib/invoke";
-import { AppMeta } from "../../../ui/Install";
-import { CRM } from "../../../ui/CRM";
+import { AppEntry, overview, type AppParams } from "../../../ui/AppEntry";
+import { CRM, type Dashboard } from "../../../ui/CRM";
 import "../../styles.css";
 import "../../teacher.css";
 import "../../journal.css";
@@ -13,16 +13,26 @@ import "../../../practice/practice.css";
 import "../../../practice/studio.css";
 import "../../../practice/glass.css";
 import "../../../ui/crm.css";
+import "../../../practice/optics.css";
 export const metadata = { title: "Кабинет репетитора" };
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: AppParams;
+}) {
   const cookie = (await cookies()).get(ownerCookie)?.value;
   const snapshot = cookie ? await invoke("crm", cookie) : null;
   if (snapshot === null) redirect("/login?to=crm");
   if (!snapshot) redirect("/account#plans");
+  const initial: Dashboard = JSON.parse(JSON.stringify(snapshot));
   return (
-    <>
-      {snapshot.plan === "full" && <AppMeta role="crm" />}
-      <CRM initial={JSON.parse(JSON.stringify(snapshot))} />
-    </>
+    <AppEntry
+      view={initial.app}
+      params={searchParams}
+      role="crm"
+      summary={overview(initial)}
+    >
+      <CRM initial={initial} />
+    </AppEntry>
   );
 }

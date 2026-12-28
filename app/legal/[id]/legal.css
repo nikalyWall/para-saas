@@ -28,9 +28,11 @@
   aside {
     font-size: 14px;
     color: var(--dim);
-    background: var(--panel);
+    background: var(--para-glass);
+    border: 1px solid var(--para-line);
+    box-shadow: var(--para-shadow);
     padding: 16px 20px;
-    border-radius: 12px;
+    border-radius: 18px;
     margin-top: 24px;
   }
   section {

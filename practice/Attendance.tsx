@@ -7,7 +7,7 @@ import {
   CircleMinus,
   CircleX,
 } from "lucide-react";
-import { local, duration, meetingName } from "../lib/shared";
+import { shortDate, local, duration, meetingName } from "../lib/shared";
 import { attendanceFor, type DiaryEntry } from "../lib/diary";
 
 const labels = {
@@ -104,7 +104,7 @@ export function Attendance({
             <article className="att-item" key={l.id}>
               <div>
                 <b>
-                  {from.toFormat(month ? "d MMMM" : "d MMM yyyy")} ·{" "}
+                  {shortDate(from, month ? "d MMMM" : "d MMM yyyy")} ·{" "}
                   {from.toFormat("HH:mm")}–
                   {local(l.ends, zone).toFormat("HH:mm")}
                 </b>

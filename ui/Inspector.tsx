@@ -1,7 +1,8 @@
 "use client";
+import RangeSlider from "@/components/liquid-glass/controls/RangeSlider";
 import { useRef, useState } from "react";
 import {
-  ImagePlus,
+  Copy,
   Check,
   Trash2,
   Plus,
@@ -23,17 +24,24 @@ import {
   type Channel,
   messenger,
   slugify,
-  type BlockKind,
+  maxBlocks,
+  palette,
+  contrast,
+  withTemplate,
   blockTitles,
-  block,
 } from "../lib/site";
+import { Destination, ItemList, SectionStyle } from "./BlockControls";
 import { cost, formats, money } from "../lib/shared";
-import { type Plan } from "../lib/plans";
+
 import { Field, Alert } from "./Basics";
 import { SiteArt } from "./SiteArt";
+import { GameFields } from "./GameFields";
+import { lessonTemplates } from "../lib/site-presets";
+import { teacherPhotos } from "../lib/teacher-photos";
+import { coverLooks, type CoverLook } from "../lib/covers";
 import { message } from "../lib/client";
 
-export type Tab = "blocks" | "theme" | "contact" | "publish";
+export type Tab = "app" | "pages" | "blocks" | "theme" | "contact" | "publish";
 type Props = {
   site: Site;
   select: (id: string) => void;
@@ -41,21 +49,24 @@ type Props = {
   change: (site: Site, group?: string) => void;
   move: (id: string, delta: number) => void;
   tab: Tab;
-  plan: Plan;
-  signed: boolean;
-  register: () => void;
-  upgrade: () => void;
+  insert: () => void;
+  duplicate: (id: string) => void;
+  pictures: string[];
+  uploaded: (value: string) => void;
+  chooseTemplate: () => void;
+  secondary: boolean;
+  defaultLabel: string;
 };
 function Images({
   value,
   update,
-  signed,
-  register,
+  pictures,
+  uploaded,
 }: {
   value: string;
   update: (s: string) => void;
-  signed: boolean;
-  register: () => void;
+  pictures: string[];
+  uploaded: (value: string) => void;
 }) {
   const file = useRef<HTMLInputElement>(null);
   const latest = useRef(update);
@@ -75,6 +86,7 @@ function Images({
       });
       const body = await r.json();
       if (!r.ok) throw new Error(body.error);
+      uploaded(body.image);
       if (file.current) latest.current(body.image);
     } catch (e) {
       warn(message(e));
@@ -84,43 +96,52 @@ function Images({
   }
   return (
     <div className="w-stack ed-images">
-      <div className="w-label">Иллюстрация или фото</div>
+      <div className="w-label">Фотографии для сайта</div>
       <div className="ed-grid-art">
-        {Object.entries(art).map(([k, { label: name }]) => (
-          <button
-            key={k}
-            type="button"
-            title={name}
-            aria-label={name}
-            aria-pressed={value === k}
-            onClick={() => update(k)}
-          >
-            {k === "none" ? "Нет" : <SiteArt image={k} preview />}
-          </button>
-        ))}
-        {value.startsWith("pic:") && (
-          <button
-            type="button"
-            aria-label="Ваше фото"
-            aria-pressed="true"
-            disabled
-          >
-            <SiteArt image={value} preview />
-          </button>
-        )}
+        {Object.entries(art)
+          .filter(([k]) => k === "none" || Object.hasOwn(teacherPhotos, k))
+          .map(([k, { label: name }]) => (
+            <button
+              key={k}
+              type="button"
+              title={name}
+              aria-label={name}
+              aria-pressed={value === k}
+              onClick={() => update(k)}
+            >
+              {k === "none" ? "Нет" : <SiteArt image={k} preview />}
+            </button>
+          ))}
       </div>
+      {pictures.length > 0 && (
+        <details className="ed-disclosure">
+          <summary>
+            Мои фото · {pictures.length}
+            <ChevronRight />
+          </summary>
+          <div className="ed-grid-art ed-own-art">
+            {pictures.map((src, i) => (
+              <button
+                type="button"
+                key={src}
+                aria-label={"Моё фото " + (i + 1)}
+                aria-pressed={src === value}
+                onClick={() => update(src)}
+              >
+                <SiteArt image={src} preview />
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
       <button
         type="button"
         className="w-button"
         disabled={busy}
-        onClick={() => (signed ? file.current?.click() : register())}
+        onClick={() => file.current?.click()}
       >
         <Upload />
-        {busy
-          ? "Загружаем…"
-          : signed
-            ? "Загрузить фото"
-            : "Войти для загрузки фото"}
+        {busy ? "Загружаем…" : "Загрузить фото"}
       </button>
       <input
         hidden
@@ -145,12 +166,14 @@ export function Inspector({
   change,
   move,
   tab,
-  plan,
-  signed,
-  register,
-  upgrade,
+  insert,
+  duplicate,
+  pictures,
+  uploaded,
+  chooseTemplate,
+  secondary,
+  defaultLabel,
 }: Props) {
-  const [adding, add] = useState(false);
   const [over, hover] = useState("");
   const from = useRef("");
   const patch = (diff: Partial<Site>, key = "") =>
@@ -166,11 +189,36 @@ export function Inspector({
       key ? b.id + key : "",
     );
   }
-  function addBlock(kind: BlockKind) {
-    const item = block(kind, crypto.randomUUID());
-    patch({ blocks: [...parts.slice(0, -1), item, parts[last]] });
-    add(false);
-    select(item.id);
+  const colors = palette(s);
+  const original = s.look ? lessonTemplates[s.look] : undefined;
+  const coverTheme = original?.theme === s.theme ? original : undefined;
+  const coverOverride =
+    s.align === "center" ||
+    parts[0].crop ||
+    (parts[0].layout && parts[0].layout !== "default");
+  const applyLook = (look?: CoverLook) =>
+    patch({
+      look,
+      ...(look && {
+        align: "split",
+        image:
+          s.image.startsWith("pic:") || Object.hasOwn(teacherPhotos, s.image)
+            ? s.image
+            : lessonTemplates[look].image,
+        blocks: parts.map((part, i) =>
+          i ? part : { ...part, layout: undefined, crop: undefined },
+        ),
+      }),
+    });
+  function images(value: string, update: (value: string) => void) {
+    return (
+      <Images
+        value={value}
+        update={update}
+        pictures={pictures}
+        uploaded={uploaded}
+      />
+    );
   }
   if (tab === "theme")
     return (
@@ -179,6 +227,34 @@ export function Inspector({
           <h2>Оформление</h2>
           <p className="w-hint">Смена стиля сохранит ваш текст и фото</p>
         </div>
+        <label className="w-label">
+          Композиция обложки
+          <select
+            className="w-input"
+            value={s.look || ""}
+            onChange={(e) => {
+              const look = (e.currentTarget.value || undefined) as
+                CoverLook | undefined;
+              applyLook(look);
+            }}
+          >
+            <option value="">Классическая</option>
+            {Object.entries(coverLooks).map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {s.look && coverOverride && (
+          <button
+            type="button"
+            className="w-link"
+            onClick={() => applyLook(s.look)}
+          >
+            Вернуть расположение и форму фото
+          </button>
+        )}
         <div className="ed-themes">
           {(
             Object.entries(templates) as [Theme, (typeof templates)[Theme]][]
@@ -188,15 +264,7 @@ export function Inspector({
               key={key}
               aria-label={t.name}
               aria-pressed={key === s.theme}
-              onClick={() =>
-                patch({
-                  theme: key,
-                  color: "auto",
-                  font: t.font,
-                  image: s.image.startsWith("pic:") ? s.image : t.image,
-                  align: key === "glass" ? "center" : "split",
-                })
-              }
+              onClick={() => change(withTemplate(s, key))}
             >
               <span
                 aria-hidden="true"
@@ -219,7 +287,7 @@ export function Inspector({
         <div className="w-label">
           Заголовки
           <div className="ed-segment">
-            {(["book", "sans"] as const).map((k) => (
+            {(["book", "sans", "mono"] as const).map((k) => (
               <button
                 key={k}
                 aria-pressed={s.font === k}
@@ -231,7 +299,7 @@ export function Inspector({
                     : {}
                 }
               >
-                {k === "book" ? "Книжные" : "Простые"}
+                {k === "book" ? "Книжные" : k === "mono" ? "Моно" : "Простые"}
               </button>
             ))}
           </div>
@@ -256,7 +324,13 @@ export function Inspector({
           <select
             className="w-input"
             value={s.color}
-            onChange={(e) => patch({ color: e.target.value as Site["color"] })}
+            onChange={(e) =>
+              patch({
+                color: e.target.value as Site["color"],
+                accent:
+                  e.target.value === "auto" ? coverTheme?.accent : undefined,
+              })
+            }
           >
             <option value="auto">Как в шаблоне</option>
             <option value="pine">Хвоя</option>
@@ -264,6 +338,82 @@ export function Inspector({
             <option value="cherry">Вишня</option>
           </select>
         </label>
+        <div className="w-row">
+          {(["background", "accent"] as const).map((key) => (
+            <label key={key} className="w-label">
+              {key === "background" ? "Фон сайта" : "Акцент"}
+              <span className="ed-color">
+                <input
+                  type="color"
+                  value={key === "background" ? colors.paper : colors.accent}
+                  onChange={(e) => patch({ [key]: e.target.value }, key)}
+                />
+                {key === "background" ? colors.paper : colors.accent}
+              </span>
+            </label>
+          ))}
+        </div>
+        {contrast(colors.accent, colors.paper) < 3 && (
+          <p className="w-hint">
+            Кнопки сливаются с фоном. Выберите более контрастный цвет.
+          </p>
+        )}
+        {(s.accent !== coverTheme?.accent ||
+          s.background !== coverTheme?.background ||
+          s.color !== "auto") && (
+          <button
+            type="button"
+            className="w-link"
+            onClick={() =>
+              patch({
+                color: "auto",
+                accent: coverTheme?.accent,
+                background: coverTheme?.background,
+              })
+            }
+          >
+            Вернуть цвета шаблона
+          </button>
+        )}
+        <div className="ed-slider dark">
+          <RangeSlider
+            size="sm"
+            min={0}
+            max={2}
+            step={1}
+            label="Размер заголовков"
+            showValue={false}
+            theme="dark"
+            color="#80baff"
+            value={s.scale === "small" ? 0 : s.scale === "large" ? 2 : 1}
+            onChange={(n) =>
+              patch(
+                { scale: (["small", "normal", "large"] as const)[n] },
+                "scale",
+              )
+            }
+          />
+          <div className="w-flex spread w-hint">
+            <span>Меньше</span>
+            <span>Обычный</span>
+            <span>Крупнее</span>
+          </div>
+        </div>
+        <label className="w-label">
+          Форма кнопок
+          <select
+            className="w-input"
+            value={s.shape || "pill"}
+            onChange={(e) => patch({ shape: e.target.value as Site["shape"] })}
+          >
+            <option value="pill">Круглые края</option>
+            <option value="soft">Мягкие углы</option>
+            <option value="square">Прямые углы</option>
+          </select>
+        </label>
+        <button type="button" className="w-button" onClick={chooseTemplate}>
+          Шаблоны для репетиторов
+        </button>
       </div>
     );
   if (!b)
@@ -347,57 +497,21 @@ export function Inspector({
             );
           })}
         </div>
-        {!adding ? (
-          <button
-            type="button"
-            disabled={parts.length >= 16}
-            className="w-button"
-            onClick={() => add(true)}
-          >
-            <Plus />
-            {parts.length >= 16 ? "Максимум 16 блоков" : "Добавить блок"}
-          </button>
-        ) : (
-          <div className="ed-library">
-            <div className="w-flex spread">
-              <h3>Добавить блок</h3>
-              <button
-                type="button"
-                onClick={() => add(false)}
-                className="w-link"
-              >
-                Свернуть
-              </button>
-            </div>
-            {(
-              [
-                "about",
-                "text",
-                "photo",
-                "lesson",
-                "faq",
-                "quote",
-              ] as BlockKind[]
-            )
-              .filter((k) => k !== "lesson" || !parts.some((p) => p.kind === k))
-              .map((k) => (
-                <button key={k} type="button" onClick={() => addBlock(k)}>
-                  {k === "photo" ? <ImagePlus /> : <Plus />}
-                  {blockTitles[k]}
-                </button>
-              ))}
-          </div>
-        )}
+        <button
+          type="button"
+          disabled={parts.length >= maxBlocks}
+          className="w-button"
+          onClick={insert}
+        >
+          <Plus />
+          {parts.length >= maxBlocks
+            ? "Максимум " + maxBlocks + " блока"
+            : "Добавить блок"}
+        </button>
       </div>
     );
   const index = parts.indexOf(b);
   const fixed = index === 0 || index === last;
-  function setItem(i: number, k: "title" | "text", val: string) {
-    edit(
-      { items: b!.items.map((v, j) => (j === i ? { ...v, [k]: val } : v)) },
-      "faq" + i + k,
-    );
-  }
   return (
     <div className="w-stack" key={b.id}>
       <div className="ed-section">
@@ -438,7 +552,7 @@ export function Inspector({
           Блок скрыт · Показать
         </button>
       )}
-      {b.kind === "hero" && (
+      {b.kind === "hero" && !secondary && (
         <>
           <Field
             title="Ваше имя"
@@ -486,10 +600,20 @@ export function Inspector({
               : "Заголовок"
         }
         value={b.title}
-        maxLength={140}
+        maxLength={b.kind === "course" ? 80 : 140}
         onChange={(e) => edit({ title: e.target.value }, "title")}
       />
-      {!["photo", "faq"].includes(b.kind) && (
+      {[
+        "hero",
+        "game",
+        "text",
+        "quote",
+        "about",
+        "course",
+        "lesson",
+        "feature",
+        "contact",
+      ].includes(b.kind) && (
         <label className="w-label">
           {b.kind === "quote" ? "Отзыв" : "Текст"}
           <textarea
@@ -501,7 +625,7 @@ export function Inspector({
           />
         </label>
       )}
-      {b.kind === "hero" && (
+      {b.kind === "hero" && !secondary && b.destination !== "none" && (
         <Field
           title="Текст кнопки"
           value={s.cta}
@@ -509,66 +633,46 @@ export function Inspector({
           onChange={(e) => patch({ cta: e.target.value }, "cta")}
         />
       )}
-      {(b.kind === "hero" || b.kind === "photo") && (
-        <Images
-          signed={signed}
-          register={register}
-          value={b.kind === "hero" ? s.image : b.image}
-          update={(value) =>
-            b.kind === "hero" ? patch({ image: value }) : edit({ image: value })
-          }
+      {(b.kind === "button" || b.kind === "hero") && (
+        <Destination b={b} edit={edit} s={s} />
+      )}
+      {((secondary && b.kind === "hero" && b.destination !== "none") ||
+        b.kind === "lesson" ||
+        b.kind === "course") && (
+        <Field
+          title="Текст кнопки"
+          placeholder={defaultLabel}
+          value={b.cta || ""}
+          maxLength={48}
+          onChange={(e) => edit({ cta: e.target.value }, "cta")}
         />
       )}
+      {["hero", "photo", "feature"].includes(b.kind) &&
+        images(b.kind === "hero" ? s.image : b.image, (value) =>
+          b.kind === "hero" ? patch({ image: value }) : edit({ image: value }),
+        )}
       {b.kind === "lesson" && <LessonInputs s={s} patch={patch} />}
-      {b.kind === "faq" && (
+      {b.kind === "course" && b.course && (
         <>
-          {b.items.map((item, i) => (
-            <div className="w-stack ed-faq" key={i}>
-              <Field
-                title={"Вопрос " + (i + 1)}
-                value={item.title}
-                maxLength={180}
-                onChange={(e) => setItem(i, "title", e.target.value)}
-              />
-              <label className="w-label">
-                Ответ
-                <textarea
-                  className="w-input"
-                  rows={3}
-                  value={item.text}
-                  maxLength={1000}
-                  onChange={(e) => setItem(i, "text", e.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                className="w-link"
-                onClick={() =>
-                  edit({ items: b.items.filter((_, j) => j !== i) })
-                }
-              >
-                Убрать вопрос
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            className="w-button"
-            disabled={b.items.length >= 10}
-            onClick={() =>
-              edit({ items: [...b.items, { title: "", text: "" }] })
+          <LessonInputs
+            s={b.course}
+            patch={(diff, key) =>
+              edit({ course: { ...b.course!, ...diff } }, key)
             }
-          >
-            <Plus />
-            Ещё вопрос
-          </button>
+          />
+          <p className="w-hint">
+            Этот вариант отдельно появится в календаре записи. В CRM сохранится
+            название занятия.
+          </p>
         </>
       )}
+      {b.kind === "game" && b.game && <GameFields game={b.game} edit={edit} />}
+      <ItemList b={b} edit={edit} renderImage={images} />
       {b.kind === "contact" && (
         <>
           <p className="w-hint">
-            Заполните только нужные каналы. Если оставить одну ссылку и
-            выключить календарь, кнопка откроет переписку сразу.
+            Эти контакты видны на всех страницах. Укажите только способы связи,
+            которые готовы показать ученикам.
           </p>
           {(Object.keys(channels) as Channel[]).map((key) => (
             <div className="ed-section" key={key}>
@@ -592,45 +696,88 @@ export function Inspector({
               )}
             </div>
           ))}
+          <Field
+            title="Публичная почта"
+            value={s.publicEmail || ""}
+            placeholder="teacher@example.invalid"
+            maxLength={180}
+            onChange={(e) => patch({ publicEmail: e.target.value }, "email")}
+          />
+          <Field
+            title="Публичный телефон"
+            value={s.publicPhone || ""}
+            placeholder="+7 000 000-00-00"
+            maxLength={32}
+            onChange={(e) => patch({ publicPhone: e.target.value }, "phone")}
+          />
+          {!s.blocks.some((part) => part.kind === "lesson") && !s.booking && (
+            <div className="ed-faq w-stack">
+              <h3>Основное занятие</h3>
+              <LessonInputs s={s} patch={patch} />
+            </div>
+          )}
           <div className="ed-faq w-stack">
-            <h3>Запись по времени</h3>
-            {plan === "site" ? (
+            <h3>Заявки в CRM</h3>
+            <p className="w-hint">
+              Настройте и проверьте формы бесплатно. Для публикации с формами
+              понадобится тариф с CRM.
+            </p>
+            <label className="w-check">
+              <input
+                type="checkbox"
+                checked={!!s.inquiry}
+                onChange={(e) => patch({ inquiry: e.target.checked })}
+              />
+              Заявка без выбора времени
+            </label>
+            {s.inquiry && (
+              <>
+                <Field
+                  title="Название кнопки формы"
+                  placeholder="Обсудить занятия"
+                  maxLength={48}
+                  value={s.inquiryLabel || ""}
+                  onChange={(e) =>
+                    patch({ inquiryLabel: e.target.value }, "inquiryLabel")
+                  }
+                />
+                <p className="w-hint">
+                  Ученик или родитель оставляет контакт. Сообщение появится в
+                  разделе «Заявки», без брони времени.
+                </p>
+              </>
+            )}
+            <label className="w-check">
+              <input
+                type="checkbox"
+                checked={s.booking}
+                onChange={(e) => patch({ booking: e.target.checked })}
+              />
+              Показывать календарь
+            </label>
+            {s.booking && (
               <>
                 <p className="w-hint">
-                  В тарифах с CRM можно показать на сайте свободные часы и
-                  получать заявки в расписание.
+                  Заявка займёт время на 30 минут. Подтвердите её в CRM.
                 </p>
-                <button className="w-button" type="button" onClick={upgrade}>
-                  Посмотреть тарифы
-                </button>
-              </>
-            ) : (
-              <>
-                <label className="w-check">
-                  <input
-                    type="checkbox"
-                    checked={s.booking}
-                    onChange={(e) => patch({ booking: e.target.checked })}
-                  />
-                  Показывать календарь
-                </label>
-                {s.booking && (
-                  <>
-                    <p className="w-hint">
-                      Заявка займёт время на 30 минут. Подтвердите её в CRM.
-                    </p>
-                    <LessonInputs s={s} patch={patch} />
-                    {signed && (
-                      <a href="/cabinet/crm#settings" className="w-link">
-                        Рабочие часы и перерывы
-                      </a>
-                    )}
-                  </>
-                )}
+                <LessonInputs s={s} patch={patch} />
+                <p className="w-hint">Часы и перерывы настраиваются в CRM.</p>
               </>
             )}
           </div>
         </>
+      )}
+      <SectionStyle b={b} edit={edit} />
+      {!fixed && b.kind !== "lesson" && (
+        <button
+          type="button"
+          className="w-button"
+          disabled={parts.length >= maxBlocks}
+          onClick={() => duplicate(b.id)}
+        >
+          <Copy />
+          Дублировать блок
+        </button>
       )}
       {!fixed && (
         <div className="w-flex wrap ed-faq">
@@ -662,8 +809,11 @@ function LessonInputs({
   s,
   patch,
 }: {
-  s: Site;
-  patch: (diff: Partial<Site>, key?: string) => void;
+  s: Pick<Site, "minutes" | "price" | "format">;
+  patch: (
+    diff: Partial<Pick<Site, "minutes" | "price" | "format">>,
+    key?: string,
+  ) => void;
 }) {
   return (
     <>

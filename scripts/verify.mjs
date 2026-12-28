@@ -79,39 +79,31 @@ try {
   await run(["scripts/migrate.mjs"]);
   await launch();
   const tasks = process.argv.slice(2);
-  const cases = tasks.length
-    ? tasks
-    : [
-        "promo",
-        "mascot",
-        "trial",
-        "design",
-        "onboarding",
-        "film",
-        "journey",
-        "workspace",
-        "mobile",
-        "notifications",
-        "manual",
-      ];
-  for (const id of cases) {
-    assert.ok(
-      [
-        "journey",
-        "workspace",
-        "mobile",
-        "notifications",
-        "manual",
-        "promo",
-        "mascot",
-        "trial",
-        "design",
-        "onboarding",
-        "film",
-      ].includes(id),
-    );
-    if (id === "manual") {
-      env.PARA_PLAN_MODE = "manual";
+  const suites = [
+    "promo",
+    "mascot",
+    "trial",
+    "design",
+    "onboarding",
+    "film",
+    "journey",
+    "workspace",
+    "mobile",
+    "builder",
+    "activities",
+    "checkout",
+    "conversion",
+    "glass",
+    "classroom",
+    "learning",
+    "notifications",
+    "manual",
+  ];
+  for (const id of tasks.length ? tasks : suites) {
+    assert.ok(suites.includes(id), "Неизвестный сценарий " + id);
+    const mode = id === "manual" ? "manual" : "pilot";
+    if (env.PARA_PLAN_MODE !== mode) {
+      env.PARA_PLAN_MODE = mode;
       await launch();
     }
     await run(["--import", "tsx", "tests/" + id + ".mjs"]);

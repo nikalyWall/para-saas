@@ -56,10 +56,10 @@ try {
     slug,
     links: first.draft.links,
   });
-  await b.api(
-    "publish",
-    { revision: other.revision, edition: legalEdition, distribute: true },
-    409,
+  await b.publish(other, 409);
+  assert.equal((await b.api("space")).orders.length, 0);
+  other = await b.publish(
+    await b.store(other, { ...other.draft, slug: "second-" + random() }),
   );
   await b.api(
     "save",
@@ -107,7 +107,7 @@ try {
   console.log(
     "Фото доступно только после публикации. История, смена адреса и снятие с публикации работают",
   );
-  await a.api("plan", { plan: "crm" });
+  first = await a.subscribe("crm");
   await a.api("timetable", {
     zone: "Europe/Moscow",
     days: [1, 2, 3, 4, 5, 6, 7],
@@ -122,6 +122,7 @@ try {
   });
   first = await a.store(first, {
     ...first.draft,
+    booking: true,
     format: "Онлайн или у репетитора",
   });
   first = await a.publish(first);
@@ -178,7 +179,7 @@ try {
   console.log(
     "Два преподавателя видят разные данные. Параллельные заявки занимают одно окно один раз. Личный перенос и повтор оплаты проверены",
   );
-  await a.api("plan", { plan: "full" });
+  await a.subscribe("full");
   await a.api("bind", {}, 503);
   const invite = await a.api("grant", { student, role: "student" });
   await family.api("exchange", { token: invite.link.split("#")[1] });
@@ -209,12 +210,12 @@ try {
   console.log(
     "После смены аккаунта в соседней вкладке сообщение и выход из прежнего кабинета отменены",
   );
-  await a.api("plan", { plan: "site" });
+  await a.subscribe("site");
   await a.api("dashboard", {}, 403);
   await anon.api("availability", { slug }, 404);
   await family.api("portal", {}, 401, "family");
   await family.access("/cabinet/learn/manifest.webmanifest", 404);
-  await a.api("plan", { plan: "full" });
+  await a.subscribe("full");
   await family.api("portal", {}, 401, "family");
   const again = await a.api("dashboard");
   assert.equal(again.cards.length, 1);

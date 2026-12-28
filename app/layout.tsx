@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/manrope";
+import "./liquid.css";
 import "./base.css";
+import "../ui/surfaces.css";
 export const metadata: Metadata = {
   title: {
     default: "Пара — конструктор сайтов для преподавателей",

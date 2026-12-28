@@ -28,7 +28,13 @@ try {
   assert.equal((await a.api("space")).requested, null);
   const result = await a.api("plan", { plan: "full" });
   assert.equal(result.plan, "crm");
-  await a.api("grant", { role: "student" }, 403);
+  const { id: student } = await a.api("student", {
+    name: "Арсений Тестов",
+    contact: "child@example.invalid",
+  });
+  assert.ok((await a.api("grant", { role: "student", student })).link);
+  await a.api("grant", { role: "parent", student }, 403);
+  await a.api("checkout", { workspace: w.teacher }, 403);
   console.log(
     "Ручное подтверждение заявок работает, права до подтверждения сохранены. Платежи отключены",
   );

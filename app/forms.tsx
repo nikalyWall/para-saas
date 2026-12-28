@@ -14,7 +14,7 @@ import {
 } from "./common";
 import { LessonDetails, LessonRow } from "./views";
 import { PaymentFields } from "./PaymentFields";
-import { local, money, duration, lessonFormat } from "../lib/shared";
+import { shortDate, local, money, duration, lessonFormat } from "../lib/shared";
 const titles: Record<string, string> = {
   lesson: "Занятие",
   create: "Новый урок",
@@ -46,7 +46,7 @@ export function Modal({ type, id }: { type: string; id: string }) {
       q.teacher === teacher && +new Date(q.start) > +new Date(s.now) + 1800000,
   );
   const canAsk =
-    s.plan === "full" &&
+    (s.plan === "full" || s.plan === "crm") &&
     !!l &&
     (!!l.linked ||
       s.grants?.some(
@@ -197,7 +197,7 @@ export function Modal({ type, id }: { type: string; id: string }) {
                   Время свободно
                   {preview.map((x) => (
                     <div key={x}>
-                      {local(x, s.zone).toFormat("ccc, d MMMM, HH:mm")}
+                      {shortDate(local(x, s.zone), "ccc, d MMMM, HH:mm")}
                     </div>
                   ))}
                 </div>
@@ -358,7 +358,7 @@ export function Modal({ type, id }: { type: string; id: string }) {
       )}
       {c && type === "card" && (
         <>
-          {s.plan === "full" && (
+          {(s.plan === "full" || s.plan === "crm") && (
             <button
               type="button"
               className="soft"

@@ -19,6 +19,7 @@ import { EmotionCat } from "../app/EmotionCat";
 import { LessonBoard, WeekChart, Badge } from "../app/views";
 import { byStart, isPending, onCalendar, studentDirectory } from "../lib/desk";
 import {
+  shortDate,
   local,
   duration,
   money,
@@ -50,20 +51,36 @@ export function Logo() {
   );
 }
 
-export function Nav({ teacher }: { teacher: boolean }) {
+export function Nav({
+  teacher,
+  extra = 0,
+  learning = false,
+}: {
+  teacher: boolean;
+  extra?: number;
+  learning?: boolean;
+}) {
   const { s, go, page } = useApp();
-  const inbox = s.lessons.filter((l) => l.status === "request").length;
+  const inbox = s.lessons.filter((l) => l.status === "request").length + extra;
   return teacher ? (
     <div
       className="studio-tabs"
       role="navigation"
       aria-label="Кабинет репетитора"
     >
-      {tabs.map(([key, title, Icon]) => (
+      {[
+        ...tabs,
+        ...(learning ? [["classroom", "Класс", Video] as const] : []),
+      ].map(([key, title, Icon]) => (
         <button
           type="button"
           key={key}
-          aria-current={page === key ? "page" : undefined}
+          aria-current={
+            page === key ||
+            (key === "classroom" && ["homework", "materials"].includes(page))
+              ? "page"
+              : undefined
+          }
           onClick={() => go(key)}
         >
           <Icon />
@@ -163,7 +180,7 @@ function WeekStrip({
             aria-pressed={value === key}
             onClick={() => onChange(key)}
           >
-            <span>{date.toFormat("ccc")}</span>
+            <span>{shortDate(date, "ccc")}</span>
             <b>{date.day}</b>
             <span className="lesson-dots" aria-hidden="true">
               {Array.from({ length: Math.min(count, 3) }, (_, n) => (
@@ -330,7 +347,7 @@ function Inbox({ requests }: { requests: Lesson[] }) {
             <span>
               <b>{l.sname}</b>
               <small>
-                {day.toFormat("d MMM, HH:mm")} · {lessonFormat(l)}
+                {shortDate(day, "d MMM, HH:mm")} · {lessonFormat(l)}
               </small>
             </span>
             <ChevronRight />
@@ -431,7 +448,7 @@ function Windows() {
               <small>
                 {time.hasSame(local(s.now, s.zone), "day")
                   ? "Сегодня"
-                  : time.toFormat("d MMM")}
+                  : shortDate(time, "d MMM")}
               </small>
               <b>{time.toFormat("HH:mm")}</b>
             </button>

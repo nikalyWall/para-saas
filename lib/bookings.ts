@@ -1,14 +1,15 @@
-import { type DB, ok, str, expire, digest } from "./db";
+import { type DB, ok, str, expire, digest, paidSql } from "./db";
 import { person, slots } from "./schedule";
 import { requireConfirmation, recordConfirmation } from "./confirmations";
 import { apply } from "./actions";
 import { meetingOptions, cost } from "./shared";
+import { lessonOptions } from "./site";
 import { entitled } from "./plans";
 
 export async function booking(d: DB, x: any) {
   const w = await d.one(
-    `select w.teacher,w.plan,w.published_revision from workspaces w join people p on p.id=w.teacher
- where p.slug=$1 and w.published is not null and w.published->>'booking'='true' for update of w`,
+    `select w.teacher,w.plan,w.published_revision,w.published from workspaces w join people p on p.id=w.teacher
+ where p.slug=$1 and w.published is not null and w.published->>'booking'='true' and ${paidSql} for update of w`,
     [str(x.slug, 40)],
   );
   ok(
@@ -19,6 +20,17 @@ export async function booking(d: DB, x: any) {
   await expire(d, w.teacher);
   const t = await person(d, w.teacher);
   ok(t.info.publish, "Запись закрыта", 409);
+  const lesson = lessonOptions(w.published).find(
+    (l) => l.id === (x.option ?? "main"),
+  );
+  ok(lesson, "Этот вид занятия больше недоступен. Обновите страницу.", 409);
+  t.info = {
+    ...t.info,
+    subject: lesson.subject,
+    format: lesson.format,
+    minutes: lesson.minutes,
+    price: lesson.price * 100,
+  };
   const starts = (await slots(d, t))
     .filter((q) => Date.parse(q.start) > +d.now + 1800000)
     .map((q) => q.start);
@@ -48,16 +60,21 @@ export async function booking(d: DB, x: any) {
     x.agree,
     "Подтвердите согласие на обработку данных для записи.",
   );
-  const r = await apply(d, {
-    teacher: t.id,
-    guest: true,
-    start: x.start,
-    agree: x.agree,
-    meeting: x.meeting,
-    name: x.name,
-    contact: x.contact,
-    goal: x.goal || "",
-  });
+  const r = await apply(
+    d,
+    {
+      teacher: t.id,
+      guest: true,
+      start: x.start,
+      agree: x.agree,
+      meeting: x.meeting,
+      name: x.name,
+      contact: x.contact,
+      goal: x.goal || "",
+    },
+    undefined,
+    t,
+  );
   await recordConfirmation(d, w.teacher, "booking", {
     lesson: r.id,
     revision: w.published_revision,

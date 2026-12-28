@@ -186,6 +186,32 @@ export const labels: Record<string, string> = {
   skipped: "Пропущено",
   stale: "Неактуально",
 };
+// ICU on Apple devices capitalizes abbreviated weekdays and spells out
+// several "short" months. Keep server HTML and browser hydration identical.
+const weekdays = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
+const shortMonths = [
+  "янв.",
+  "февр.",
+  "мар.",
+  "апр.",
+  "мая",
+  "июн.",
+  "июл.",
+  "авг.",
+  "сент.",
+  "окт.",
+  "нояб.",
+  "дек.",
+];
+export function shortDate(date: DateTime, format: string) {
+  if (!date.isValid) return "Дата недоступна";
+  return date.toFormat(
+    format
+      .replace(/\bccc\b/g, "'" + weekdays[date.weekday - 1] + "'")
+      .replace(/\bMMM\b/g, "'" + shortMonths[date.month - 1] + "'"),
+  );
+}
+
 export const local = (iso: string, zone = "Europe/Moscow") =>
   DateTime.fromISO(iso, { zone }).setLocale("ru");
 export const money = (c: number) =>

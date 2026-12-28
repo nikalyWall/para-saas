@@ -99,7 +99,7 @@ try {
     ),
   );
   assert.equal(queue.length, 1);
-  await a.api("plan", { plan: "crm" });
+  await a.subscribe("crm");
   assert.equal((await a.api("dashboard")).me.linked, false);
   assert.equal(
     (

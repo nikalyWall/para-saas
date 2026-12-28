@@ -1,3 +1,4 @@
+import GlassButton from "@/components/liquid-glass/glass-button";
 import { env } from "../../lib/db";
 import type { Metadata, Viewport } from "next";
 import { Chapters } from "./Chapters";
@@ -5,7 +6,7 @@ import "./movie.css";
 
 const title = "Пара — Время между уроками";
 const description =
-  "День репетитора за 1 минуту 55 секунд. Запись, расписание, домашние задания и оплаты в «Паре».";
+  "День репетитора за 1 минуту 55 секунд. Запись, расписание, домашние задания и личный учёт оплат в «Паре».";
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
   },
 };
 export const viewport: Viewport = {
-  themeColor: "#050506",
+  themeColor: "#080b14",
   colorScheme: "dark",
 };
 
@@ -57,26 +58,33 @@ export default function FilmPage() {
             </svg>
             Пара
           </a>
-          <a className="cta" href="/#demo">
-            Открыть демо{" "}
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path
-                d="M2 14 14 2M3 2h11v11"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </a>
+          <GlassButton material="tinted" asChild>
+            <a className="cta" href="/#demo">
+              Открыть демо{" "}
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2 14 14 2M3 2h11v11"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </a>
+          </GlassButton>
         </header>
         <h1>День репетитора</h1>
         <Chapters />
         <footer>
           <p>
-            В ролике показан учебный день на вымышленных данных. Уведомления в
-            Telegram проходят пилотное тестирование.
+            Это учебный пример. Оплаты за занятия репетитор отмечает вручную в
+            личном табеле. Сервис не принимает деньги от учеников.
           </p>
           <a href="/#styles">Сравнить стили</a>
         </footer>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="780" viewBox="0 0 1720 780" fill="none" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="top" x1="120" y1="700" x2="480" y2="120" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#13243a" stop-opacity="0"/>
+  <stop offset=".6" stop-color="#2759b4" stop-opacity=".12"/>
+  <stop offset=".81" stop-color="#80b3fe" stop-opacity=".26"/>
+  <stop offset=".87" stop-color="#96d5ff" stop-opacity=".55"/>
+  <stop offset=".905" stop-color="#2f71d1" stop-opacity=".7"/>
+  <stop offset="1" stop-color="#253f84" stop-opacity=".1"/>
+ </linearGradient>
+ <linearGradient id="under" x1="1590" y1="790" x2="1300" y2="120" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#5a72c2" stop-opacity="0"/>
+  <stop offset=".34" stop-color="#532f92" stop-opacity=".22"/>
+  <stop offset=".58" stop-color="#8f6df5" stop-opacity=".55"/>
+  <stop offset=".625" stop-color="#dcd5ff" stop-opacity=".66"/>
+  <stop offset=".664" stop-color="#676ac6" stop-opacity=".25"/>
+  <stop offset=".95" stop-color="#4c4593" stop-opacity="0"/>
+ </linearGradient>
+ <linearGradient id="edge" x1="0" x2="1720" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#a8e7ff" stop-opacity=".28"/><stop offset=".085" stop-color="#f6feff"/>
+  <stop offset=".245" stop-color="#7ac6ff" stop-opacity=".23"/><stop offset=".5" stop-color="#8098ff" stop-opacity="0"/>
+  <stop offset=".78" stop-color="#adb9ff" stop-opacity=".47"/><stop offset=".95" stop-color="#fff"/><stop offset="1" stop-color="#bab4fc" stop-opacity=".45"/>
+ </linearGradient>
+ <filter id="blur" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="30"/></filter>
+</defs>
+<path d="M-50 37C256 89 241 588 1010 634S1523 181 1800 180L1800 755H-50Z" fill="url(#top)" opacity=".74"/>
+<path d="M-50 37C256 89 241 588 1010 634S1523 181 1800 180" stroke="url(#edge)" stroke-width="1.7"/>
+<path d="M-80 142C235 81 160 572 885 664S1474 202 1820 82L1800 780H-80Z" fill="url(#under)"/>
+<path d="M-80 142C235 81 160 572 885 664S1474 202 1820 82" stroke="url(#edge)" stroke-width="1.2"/>
+<path d="M-80 146C235 85 160 576 885 668S1474 206 1820 86" stroke="url(#edge)" stroke-opacity=".4" stroke-width="5"/>
+<path d="M-100 270C225 73 35 588 946 696S1569 49 1810 171" stroke="url(#edge)" stroke-opacity=".6"/>
+<path d="M-60 312C188 80 248 663 693 630M1800 312C1480 36 1540 532 1100 562" filter="url(#blur)" stroke="url(#edge)" stroke-width="36" opacity=".34"/>
+</svg>

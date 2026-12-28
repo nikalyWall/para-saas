@@ -1,8 +1,14 @@
-import { currentFamily, currentSpace } from "./server";
-import { entitled } from "./plans";
+import { cookies } from "next/headers";
+import { ownerCookie, familyCookie } from "./account";
+import { invoke } from "./invoke";
+
+export async function installedApp(role: string) {
+  if (role !== "crm" && role !== "learn") return null;
+  const raw = (await cookies()).get(
+    role === "crm" ? ownerCookie : familyCookie,
+  )?.value;
+  return raw ? invoke("app", { role, raw }) : null;
+}
 export async function canInstall(role: string) {
-  if (role === "learn") return !!(await currentFamily());
-  if (role !== "crm") return false;
-  const w = await currentSpace();
-  return !!w && entitled(w.plan, "pwa");
+  return !!(await installedApp(role));
 }

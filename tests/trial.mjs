@@ -97,12 +97,20 @@ async function run(width, height) {
     await scope.getByText("Пробный день пройден").waitFor();
     await press(button("К ученику", scope.locator(".studio-finish")));
     await scope.getByText(assignments[0], { exact: true }).waitFor();
+    assert.doesNotMatch(
+      await scope.locator("main").innerText(),
+      /К оплате|Остаток|Оплата|Внести оплату|₽/,
+    );
     assert.equal(await scope.getByText(notes[1], { exact: true }).count(), 0);
     await press(button("Записаться", scope.locator(".studio-heading")));
     await press(modal.locator(".times button").first());
     await finish("Отправить заявку");
     await choose("Родитель");
     await scope.getByText(assignments[0], { exact: true }).waitFor();
+    assert.doesNotMatch(
+      await scope.locator("main").innerText(),
+      /К оплате|Остаток|Оплата|Внести оплату|₽/,
+    );
     assert.equal(await scope.getByText(notes[1], { exact: true }).count(), 0);
     await choose("Репетитор");
     await press(button("Отменить последнее действие"));
@@ -118,6 +126,10 @@ async function run(width, height) {
     await scope.locator(".studio-main h1").waitFor();
     await choose("Ученик");
     await scope.getByText(assignments[0], { exact: true }).waitFor();
+    assert.doesNotMatch(
+      await scope.locator("main").innerText(),
+      /К оплате|Остаток|Оплата|Внести оплату|₽/,
+    );
     await choose("Репетитор");
     await press(button("Начать заново"));
     await finish("Сбросить пробный день");

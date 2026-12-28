@@ -1,0 +1,611 @@
+/* Trial activity. The board measures its own column, including in a narrow iframe or editor. */
+.teacher-page .t-exercise {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  align-items: center;
+  gap: clamp(28px, 6cqi, 90px);
+}
+.teacher-page .t-game-copy {
+  min-width: 0;
+  display: grid;
+  gap: clamp(12px, 1.8cqi, 24px);
+  justify-items: start;
+}
+.teacher-page .t-game-copy h2 {
+  max-width: min(100%, 18ch);
+  line-height: 1.07;
+}
+.teacher-page .t-game-copy p {
+  max-width: min(100%, 41ch);
+  font-size: clamp(15px, 1.52cqi, 20px);
+}
+.teacher-page .t-game-copy .t-subject {
+  background: none;
+  padding: 0;
+  border: 0;
+  font-weight: 700;
+}
+.teacher-page .t-game-host {
+  container: activity / inline-size;
+  min-width: 0;
+  width: 100%;
+  max-width: 620px;
+  margin: auto;
+}
+.teacher-page .t-part[data-layout="reverse"] .t-game-host {
+  order: -1;
+}
+.teacher-page .t-part[data-layout="center"] .t-exercise {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+  gap: clamp(24px, 4cqi, 48px);
+}
+.teacher-page .t-part[data-layout="center"] .t-game-copy {
+  justify-items: center;
+}
+.teacher-page .t-part[data-layout="center"] .t-game-copy :is(p, h2) {
+  max-width: min(100%, 49ch);
+}
+.teacher-page .t-part[data-layout="center"] .t-game-copy .t-subject {
+  justify-content: center;
+}
+.teacher-page .t-game {
+  --g-edge: clamp(13px, 5.75cqi, 34px);
+  --g-border: color-mix(in srgb, var(--type) 20%, transparent);
+  --g-light: color-mix(in srgb, var(--type) 4%, var(--sheet));
+  --g-tint: color-mix(in srgb, var(--link) 10%, var(--sheet));
+  --g-muted: color-mix(in srgb, var(--type) 74%, var(--sheet));
+  --g-good: color-mix(in srgb, #22ba71 20%, var(--sheet));
+  --g-bad: color-mix(in srgb, #ef5858 17%, var(--sheet));
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 3.3cqi, 20px);
+  padding: var(--g-edge);
+  outline: none;
+  min-width: 0;
+  border: 1px solid var(--line-t);
+  border-radius: clamp(12px, 4.5cqi, 26px);
+  background: var(--sheet);
+  color: var(--type);
+  box-shadow:
+    0 1.6cqi 6cqi #12121e0b,
+    0 0.3cqi 0.6cqi #12121e07;
+  font-size: clamp(14px, 3.65cqi, 18px);
+  font-weight: 570;
+  text-align: left;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 15px;
+}
+.teacher-page .t-game :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.52em;
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: clamp(9px, 2.6cqi, 14px);
+  line-height: 1.35;
+  font-weight: 700;
+  text-align: center;
+}
+.teacher-page .t-game :is(button, a, input):focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+.teacher-page .t-game :is(button, a):hover {
+  opacity: 1;
+}
+.teacher-page .t-game button:disabled {
+  opacity: 0.43;
+  cursor: default;
+}
+.teacher-page .t-game svg {
+  width: 1.3em;
+  height: 1.3em;
+  flex-shrink: 0;
+  stroke-width: 1.9;
+}
+.teacher-page .t-game .g-check {
+  width: 100%;
+  padding: 0.92em 1em;
+  min-height: 48px;
+  background: var(--highlight);
+  color: var(--inverse);
+  box-shadow: inset 0 1px 0 #ffffff40;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+.teacher-page .t-game .g-check:hover:not(:disabled) {
+  filter: brightness(1.09);
+}
+.teacher-page .t-game :is(.g-again, .g-tip-button) {
+  align-self: center;
+  font-size: 0.92em;
+  color: var(--link);
+  padding-inline: 1em;
+}
+.teacher-page .t-game :is(.g-again, .g-tip-button):hover {
+  background: var(--g-tint);
+}
+.teacher-page .g-top,
+.teacher-page .g-top span {
+  display: flex;
+  align-items: center;
+  gap: 0.58em;
+}
+.teacher-page .g-top {
+  justify-content: space-between;
+  font-size: 0.925em;
+  color: var(--link);
+  font-weight: 750;
+}
+.teacher-page .g-top small {
+  flex: none;
+  min-width: 3em;
+  text-align: right;
+  font-size: 0.96em;
+  font-variant-numeric: tabular-nums;
+  color: var(--g-muted);
+}
+.teacher-page .g-path {
+  display: flex;
+  width: 100%;
+  gap: 5px;
+}
+.teacher-page .g-path span {
+  flex: 1 1 0;
+  height: 5px;
+  border-radius: 6px;
+  background: var(--g-border);
+}
+.teacher-page .g-path span[data-current="true"] {
+  background: color-mix(in srgb, var(--link) 60%, var(--sheet));
+}
+.teacher-page .g-path span[data-fill="true"] {
+  background: var(--link);
+}
+.teacher-page .g-question {
+  font-size: clamp(18px, 4.85cqi, 25px);
+  font-weight: 710;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+.teacher-page .g-actions,
+.teacher-page .g-arrows,
+.teacher-page .g-variable {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 2cqi, 12px);
+}
+.teacher-page
+  .t-game
+  :is(.g-control, .g-tile, .g-variable button, .g-program button) {
+  padding: 0.64em 0.72em;
+  background: var(--g-light);
+  border: 1px solid var(--g-border);
+  color: var(--type);
+  min-width: 0;
+}
+.teacher-page .t-game :is(.g-control, .g-variable button) {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.teacher-page
+  .t-game
+  :is(.g-tile, .g-control, .g-variable button, .g-program button):hover:not(
+    :disabled
+  ) {
+  background: var(--g-tint);
+  border-color: var(--link);
+  color: var(--link);
+}
+.teacher-page .t-game .g-tile[aria-pressed="true"] {
+  background: var(--highlight);
+  color: var(--inverse);
+  border-color: transparent;
+  box-shadow: 0 2px 6px #0001;
+}
+.teacher-page .t-game .g-tile[data-state="right"] {
+  background: var(--g-good);
+  border-color: #22ba71;
+  opacity: 1;
+}
+.teacher-page .t-game .g-tile[data-state="wrong"] {
+  background: var(--g-bad);
+  border-color: #ef5858;
+}
+.teacher-page .g-count,
+.teacher-page .g-status,
+.teacher-page .g-tip {
+  font-size: 0.9em;
+}
+.teacher-page .g-count {
+  text-align: center;
+  color: var(--g-muted);
+}
+.teacher-page .g-status:empty {
+  display: none;
+}
+.teacher-page .g-status p,
+.teacher-page .g-tip {
+  padding: 0.85em 1em;
+  border-radius: 12px;
+  line-height: 1.5;
+  color: var(--type);
+  background: var(--g-tint);
+}
+.teacher-page .g-status p {
+  display: flex;
+  gap: 0.65em;
+  align-items: flex-start;
+  background: var(--g-bad);
+}
+.teacher-page .g-status p[data-correct="true"] {
+  background: var(--g-good);
+}
+.teacher-page .g-status p svg {
+  margin-top: 0.1em;
+}
+/* Equation scales */
+.teacher-page .g-formula {
+  text-align: center;
+  font-size: clamp(24px, 7.2cqi, 36px);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-page .g-scale {
+  position: relative;
+  width: min(83%, 360px);
+  height: clamp(92px, 27cqi, 135px);
+  margin: 0 auto 2cqi;
+  color: var(--link);
+}
+.teacher-page .g-base {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 27%;
+  height: 45%;
+  background: currentColor;
+  clip-path: polygon(48% 0, 52% 0, 98% 91%, 100% 100%, 0 100%, 2% 91%);
+  border-radius: 5px;
+}
+.teacher-page .g-base::before {
+  content: "";
+  position: absolute;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  inset: 27% 19% 12%;
+  background: var(--sheet);
+}
+.teacher-page .g-arm {
+  position: absolute;
+  left: 1%;
+  right: 1%;
+  top: 54%;
+  height: 6px;
+  border-radius: 9px;
+  background: currentColor;
+  transform: rotate(var(--tilt));
+  transform-origin: 50% 50%;
+}
+.teacher-page .g-arm i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--sheet);
+  border: 4px solid currentColor;
+}
+.teacher-page .g-arm span {
+  display: grid;
+  place-items: end center;
+  position: absolute;
+  left: 12%;
+  bottom: 0;
+  transform: translateX(-50%) rotate(calc(-1 * var(--tilt)));
+  transform-origin: 50% bottom;
+  width: 34%;
+  border-bottom: 5px solid currentColor;
+  padding-bottom: 3px;
+}
+.teacher-page .g-arm span:last-child {
+  left: 88%;
+}
+.teacher-page .g-arm b {
+  display: grid;
+  place-items: center;
+  min-width: 2.15em;
+  min-height: 1.9em;
+  border-radius: 0.48em 0.48em 0.24em 0.24em;
+  background: var(--highlight);
+  color: var(--inverse);
+  font-size: clamp(16px, 4.7cqi, 24px);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-page .g-arm span:last-child b {
+  background: var(--g-tint);
+  color: var(--link);
+}
+.teacher-page .g-scale[data-level="true"] .g-arm span b {
+  background: var(--g-good);
+  color: var(--type);
+}
+.teacher-page .g-variable output {
+  min-width: 5.5em;
+  text-align: center;
+  font-weight: 750;
+  font-size: 1.25em;
+  font-variant-numeric: tabular-nums;
+}
+.teacher-page .t-game input[type="range"] {
+  margin: -4px 0;
+  appearance: auto;
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--link);
+  touch-action: pan-y;
+}
+/* Sentence builder, quiz and matching cards */
+.teacher-page .g-options,
+.teacher-page .g-pairs,
+.teacher-page .g-pairs > div {
+  display: grid;
+  gap: clamp(8px, 2.2cqi, 14px);
+  min-width: 0;
+}
+.teacher-page .g-options .g-tile {
+  justify-content: flex-start;
+  padding: 0.82em 0.94em;
+  text-align: left;
+  gap: 0.75em;
+}
+.teacher-page .g-options b {
+  display: grid;
+  place-items: center;
+  font-size: 0.82em;
+  border-radius: 50%;
+  background: var(--sheet);
+  width: 2.15em;
+  aspect-ratio: 1;
+  flex: none;
+  color: var(--link);
+}
+.teacher-page .g-options span {
+  flex: 1;
+}
+.teacher-page .g-pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.teacher-page .g-pairs > div {
+  grid-auto-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+.teacher-page .g-pairs button {
+  min-height: 3.35em;
+}
+.teacher-page .g-pairs .g-tile[data-state="right"] {
+  padding-inline: 0.38em;
+  gap: 0.18em;
+}
+.teacher-page .g-pairs .g-tile[data-state="right"] svg {
+  width: 1.02em;
+}
+.teacher-page :is(.g-drop, .g-words, .g-program) {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.8cqi, 11px);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.teacher-page .g-drop,
+.teacher-page .g-program {
+  min-height: 4.35em;
+  padding: 0.65em;
+  border: 1px dashed var(--g-border);
+  border-radius: 14px;
+  background: var(--g-light);
+  color: var(--g-muted);
+}
+.teacher-page .g-drop span,
+.teacher-page .g-program span {
+  font-size: 0.94em;
+}
+.teacher-page .g-drop .g-tile,
+.teacher-page .g-program button {
+  background: var(--sheet);
+  color: var(--link);
+  border-color: var(--link);
+  gap: 0.3em;
+}
+.teacher-page .g-drop .g-tile:disabled {
+  opacity: 1;
+}
+.teacher-page .g-drop .g-tile:disabled svg {
+  display: none;
+}
+.teacher-page .g-drop .g-tile svg {
+  width: 1em;
+  height: 1em;
+}
+.teacher-page .g-words button:disabled {
+  border-style: dashed;
+}
+/* Robot program */
+.teacher-page .g-robot {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  width: min(92%, 320px);
+  margin: auto;
+}
+.teacher-page .g-robot span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  color: var(--link);
+  background: var(--g-light);
+  border-radius: clamp(6px, 2cqi, 11px);
+  border: 1px solid var(--g-border);
+}
+.teacher-page .g-robot span[data-cell="#"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--g-border) 0 4px,
+    var(--g-light) 4px 8px
+  );
+}
+.teacher-page .g-robot span[data-passed="true"] {
+  background: var(--g-tint);
+  border-color: var(--link);
+}
+.teacher-page .g-robot span[data-passed="true"]:empty::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: var(--link);
+  border-radius: 50%;
+}
+.teacher-page .g-robot span[data-at="true"] {
+  background: var(--highlight);
+  color: var(--inverse);
+}
+.teacher-page .g-robot svg {
+  width: 60%;
+  height: 60%;
+}
+.teacher-page .g-robot span[data-cell="F"] {
+  border: 2px solid var(--link);
+}
+.teacher-page .g-program {
+  min-height: 3.5em;
+  padding: 0.4em 0.64em;
+}
+.teacher-page .g-program button {
+  width: 2.2em;
+  min-height: 2.2em;
+  padding: 0.24em;
+  font-size: 1.1em;
+}
+.teacher-page .g-program button[data-run="true"] {
+  background: var(--highlight);
+  color: var(--inverse);
+  opacity: 1;
+}
+.teacher-page .g-program small {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.teacher-page .g-arrows {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.teacher-page .g-arrows button.g-tile,
+.teacher-page .g-arrows button.g-control {
+  font-size: clamp(19px, 5cqi, 27px);
+  padding: 0;
+  width: 100%;
+  height: 48px;
+  line-height: 1.2;
+}
+.teacher-page .g-arrows .g-control svg {
+  width: 1em;
+}
+/* Finish */
+.teacher-page .g-done {
+  display: grid;
+  justify-items: center;
+  gap: 1em;
+  text-align: center;
+  padding-block: 1.3em;
+}
+.teacher-page .g-trophy {
+  width: 4.5em;
+  height: 4.5em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--g-tint);
+  color: var(--link);
+}
+.teacher-page .g-trophy svg {
+  width: 52%;
+  height: 52%;
+}
+.teacher-page .g-done b {
+  font-size: 1.55em;
+  letter-spacing: -0.04em;
+}
+.teacher-page .g-done p {
+  font-size: 0.92em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .teacher-page .g-arm,
+  .teacher-page .g-arm span {
+    transition: transform 0.24s cubic-bezier(0.3, 0.4, 0.4, 1.26);
+  }
+  .teacher-page .g-done .g-trophy {
+    animation: g-win 0.32s ease-out both;
+  }
+  @keyframes g-win {
+    0% {
+      transform: translateY(8px) scale(0.83) rotate(-12deg);
+      opacity: 0.5;
+    }
+    75% {
+      transform: scale(1.06) rotate(6deg);
+    }
+    100% {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+@container sheet (max-width:735px) {
+  .teacher-page .t-part .t-exercise {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .teacher-page .t-part[data-layout] .t-exercise .t-game-host {
+    order: 0;
+  }
+  .teacher-page .t-part .t-game-copy p {
+    max-width: 100%;
+  }
+  .teacher-page .t-part .t-game-host {
+    max-width: 520px;
+  }
+}
+@container activity (max-width:340px) {
+  .teacher-page .g-top {
+    font-size: 0.9em;
+  }
+  .teacher-page .t-game {
+    --g-edge: 12px;
+  }
+  .teacher-page .g-pairs .g-tile {
+    padding: 0.6em 0.33em;
+    font-size: 0.92em;
+    line-height: 1.3;
+  }
+  .teacher-page .g-robot {
+    width: min(100%, 250px);
+  }
+  .teacher-page .g-arrows {
+    gap: 5px;
+  }
+  .teacher-page .g-words .g-tile {
+    padding-inline: 0.5em;
+  }
+}

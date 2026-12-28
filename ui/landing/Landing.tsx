@@ -1,4 +1,5 @@
 "use client";
+import { Showcase } from "./Showcase";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { X } from "lucide-react";
@@ -12,6 +13,7 @@ import Styles from "./Styles";
 import Footer from "./Footer";
 import type { DemoRole, DemoLook, FamilyRole, OpenDemo } from "./types";
 import "./para.css";
+import "./surfaces.css";
 
 type Demo = { role: DemoRole; look: DemoLook };
 
@@ -64,7 +66,7 @@ function Cabinet({
         </span>
         <a
           className="para-demo-start"
-          href={signed ? "/studio" : "#pricing"}
+          href={signed ? "/studio" : "/register"}
           onClick={close}
         >
           {signed ? "Мой сайт" : "Создать сайт"}
@@ -152,7 +154,7 @@ export function Landing({
       </div>
       <main>
         <div className="customer-logos-root">
-          <Subjects />
+          <Subjects signed={signed} />
         </div>
         <div className="sana-learn-root">
           <Teacher film={film} open={open} done={done} />
@@ -173,6 +175,7 @@ export function Landing({
         <div className="sana-ai-summit-root">
           <Styles open={open} />
         </div>
+        <Showcase signed={signed} />
         {children}
       </main>
       <div className="footer-root">

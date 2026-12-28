@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { currentPlan } from "../lib/server";
+import { currentAccess } from "../lib/server";
 import { env, pilotMode } from "../lib/db";
 import { Landing } from "../ui/landing/Landing";
 import { Pricing } from "../ui/Pricing";
 
 const title = "Пара — один урок, три кабинета";
 const description =
-  "Создайте сайт преподавателя, откройте запись и ведите занятия. Попробуйте кабинеты репетитора, ученика и родителя без регистрации.";
+  "Соберите сайт и приложение репетитора бесплатно. Принимайте заявки, проводите видеоуроки с общей доской и проверяйте домашние задания.";
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
@@ -32,12 +32,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#050506" };
 
 export default async function Home() {
-  const active = await currentPlan();
+  const access = await currentAccess();
   return (
-    <Landing signed={!!active}>
+    <Landing signed={!!access}>
       <Pricing
-        signed={!!active}
-        active={active ?? undefined}
+        signed={!!access}
+        active={access?.active ? access.plan : undefined}
         pilot={pilotMode}
       />
     </Landing>

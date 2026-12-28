@@ -1,3 +1,4 @@
+import GlassButton from "@/components/liquid-glass/glass-button";
 import type { NavProps, DemoRole } from "./types";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
@@ -118,13 +119,15 @@ export default function Hero({ open, selectRole, signed }: NavProps) {
     </a>
   ));
   const start = (
-    <a
-      className="para-create"
-      href={signed ? "/studio" : "#pricing"}
-      onClick={close}
-    >
-      {signed ? "Мой сайт" : "Создать сайт"}
-    </a>
+    <GlassButton asChild size="sm" material="tinted">
+      <a
+        className="para-create"
+        href={signed ? "/studio" : "/register"}
+        onClick={close}
+      >
+        {signed ? "Мой сайт" : "Создать сайт"}
+      </a>
+    </GlassButton>
   );
   const login = (
     <a
@@ -201,9 +204,29 @@ export default function Hero({ open, selectRole, signed }: NavProps) {
       <div className="para-hero">
         <h1>Один урок. Три кабинета.</h1>
         <p>
-          «Пара» — расписание, задания и оплаты для репетитора, ученика и
-          родителей
+          Личный сайт репетитора, запись на занятия и онлайн-уроки с общей
+          доской.
         </p>
+        <div className="para-start">
+          <GlassButton
+            asChild
+            size="lg"
+            material="tinted"
+            icon={<ArrowUpRight />}
+          >
+            <a className="para-free" href={signed ? "/studio" : "/register"}>
+              {signed ? "Продолжить в редакторе" : "Собрать сайт бесплатно"}
+            </a>
+          </GlassButton>
+          <GlassButton asChild size="lg" className="para-sample">
+            <a href="#examples">Примеры сайтов</a>
+          </GlassButton>
+        </div>
+        {!signed && (
+          <div className="para-terms">
+            Публикация от 990 ₽ в месяц<span> · </span>Оплата в тестовом режиме
+          </div>
+        )}
       </div>
     </>
   );

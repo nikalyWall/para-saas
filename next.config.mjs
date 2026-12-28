@@ -5,6 +5,17 @@ export default {
       { source: "/film.html", destination: "/film", permanent: false },
     ];
   },
+  outputFileTracingIncludes: {
+    "/game.js": ["./.generated/activities.js"],
+    "/export.css": [
+      "./app/base.css",
+      "./public/fonts.css",
+      "./ui/kitten/kitten.css",
+      "./ui/teacher-site.css",
+      "./ui/teacher-series.css",
+      "./ui/games.css",
+    ],
+  },
   htmlLimitedBots: /.*/,
   devIndicators: false,
   poweredByHeader: false,
@@ -23,6 +34,20 @@ export default {
           { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },
+      ...[
+        "/lesson/:path*",
+        "/cabinet/crm/lesson/:id",
+        "/cabinet/learn/lesson/:id",
+      ].map((source) => ({
+        source,
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(self), geolocation=()",
+          },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      })),
     ];
   },
 };

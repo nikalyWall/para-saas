@@ -1,9 +1,11 @@
 "use client";
+import GlassButton from "@/components/liquid-glass/glass-button";
 import { Documents } from "./Documents";
 import { useState } from "react";
 import { post, message } from "../lib/client";
-import { Alert, Logo, Pass, Field } from "./Basics";
+import { Alert, Logo, Pass, Field, useFormReady } from "./Basics";
 export function SignIn({ target }: { target: string }) {
+  const ready = useFormReady();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
@@ -40,18 +42,20 @@ export function SignIn({ target }: { target: string }) {
             />
             <Pass />
             <Alert error={error} />
-            <button className="w-button bright" disabled={busy}>
+            <GlassButton
+              type="submit"
+              className="w-button bright para-main-action"
+              material="tinted"
+              disabled={busy || !ready}
+            >
               {busy ? "Входим…" : "Войти"}
-            </button>
+            </GlassButton>
           </form>
           <a
             className="w-link"
-            href={target.startsWith("/register?") ? target : "/#pricing"}
+            href={target.startsWith("/register?") ? target : "/register"}
           >
             Создать аккаунт
-          </a>
-          <a className="w-link" href="/studio">
-            Попробовать конструктор без регистрации
           </a>
         </section>
         <a className="w-hint" href="/cabinet/learn">

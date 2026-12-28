@@ -69,7 +69,7 @@ html:has(.para-landing) {
   text-align: center;
   padding: 40px 20px;
 }
-@scope (.para-landing) to (.p-pricing, .trial-viewport) {
+@scope (.para-landing) to (.p-pricing, .trial-viewport, .site-showcase, [data-glass-host]) {
   :scope {
     --fg: #f8f8f9;
     --dim: #babac1;
@@ -1075,31 +1075,15 @@ html:has(.para-landing) {
     border-radius: 32px;
     margin: 48px auto 32px;
   }
-  .para-switch::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 4px auto 4px 4px;
-    width: calc(50% - 6px);
-    background: #323236;
-    border-radius: 32px;
-  }
-  .para-switch[data-family="true"]::before {
-    transform: translateX(calc(100% + 4px));
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .para-switch:not(:has(:focus-visible))::before {
-      transition: transform 200ms var(--ease);
-    }
-  }
   .para-switch button {
+    background: transparent;
     font-size: 14px;
     min-height: 40px;
     border-radius: 32px;
     color: var(--dim);
     padding: 8px 16px;
   }
-  .para-switch button[aria-pressed="true"] {
+  .para-switch button[aria-checked="true"] {
     color: white;
   }
   .para-switch button:hover {

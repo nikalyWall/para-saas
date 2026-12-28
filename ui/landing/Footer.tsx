@@ -26,7 +26,7 @@ export default function Footer({ open, selectRole, signed }: NavProps) {
         <strong>Преподавателю</strong>
         <a href="#styles">Выбрать стиль</a>
         <a href="#pricing">Тарифы</a>
-        <a href={signed ? "/studio" : "#pricing"}>
+        <a href={signed ? "/studio" : "/register"}>
           {signed ? "Мой сайт" : "Создать сайт"}
         </a>
         <a href={signed ? "/account" : "/login"}>

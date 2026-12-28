@@ -3,7 +3,7 @@ import { useMemo, useState, useRef } from "react";
 import { CalendarPlus, ChevronRight, Search, Wallet, X } from "lucide-react";
 import { Avatar, useApp } from "./common";
 import { EmotionCat } from "./EmotionCat";
-import { local, money } from "../lib/shared";
+import { shortDate, local, money } from "../lib/shared";
 import {
   byStart,
   matchesSearch,
@@ -118,9 +118,10 @@ export function Roster() {
       )}
       {list.map(({ card: c, due, next, last, pending }) => {
         const lesson = next
-          ? "Далее · " + local(next.begins, s.zone).toFormat("d MMM, HH:mm")
+          ? "Далее · " + shortDate(local(next.begins, s.zone), "d MMM, HH:mm")
           : last
-            ? "Последний урок · " + local(last.begins, s.zone).toFormat("d MMM")
+            ? "Последний урок · " +
+              shortDate(local(last.begins, s.zone), "d MMM")
             : "Нет следующего урока";
         return (
           <article className="directory-entry" key={c.student}>

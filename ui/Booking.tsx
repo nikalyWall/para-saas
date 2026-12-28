@@ -1,8 +1,16 @@
 "use client";
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { CalendarDays, ChevronDown, Check } from "lucide-react";
 import { post, message, ApiError } from "../lib/client";
-import { local, money, meetingName, type Meeting } from "../lib/shared";
+import type { LessonOption } from "../lib/site";
+import {
+  local,
+  cost,
+  money,
+  meetingName,
+  meetingOptions,
+  type Meeting,
+} from "../lib/shared";
 import { DocLink } from "./Documents";
 import { legalEdition } from "../lib/legal";
 import { Times } from "./Times";
@@ -17,7 +25,36 @@ type Choices = {
   amount: number;
 };
 type Receipt = { token: string; expires: string };
-export function Booking({ slug, name }: { slug: string; name: string }) {
+function sampleSchedule(lesson: LessonOption): Choices {
+  const zone = "Europe/Moscow";
+  const today = local(new Date().toISOString(), zone).startOf("day");
+  return {
+    version: 0,
+    zone,
+    subject: lesson.subject,
+    minutes: lesson.minutes,
+    amount: cost(lesson.price * 100, lesson.minutes),
+    options: meetingOptions(lesson.format),
+    starts: [1, 2, 3].flatMap((days) =>
+      [10, 14, 18].map((hours) => today.plus({ days, hours }).toISO()!),
+    ),
+  };
+}
+export function Booking({
+  slug,
+  name,
+  lessons,
+  request,
+  preview = false,
+}: {
+  slug: string;
+  name: string;
+  lessons: LessonOption[];
+  request?: { id: string };
+  preview?: boolean;
+}) {
+  const [option, setOption] = useState("main");
+  const latest = useRef(0);
   const [loading, setBusy] = useState(false),
     [error, warn] = useState(""),
     [opened, toggle] = useState(false);
@@ -29,6 +66,7 @@ export function Booking({ slug, name }: { slug: string; name: string }) {
   const [given, save] = useState({ name: "", contact: "", goal: "" });
   const key = "para-booking:" + slug;
   useEffect(() => {
+    if (preview) return;
     let alive = true;
     let token: string | null = null;
     try {
@@ -61,24 +99,36 @@ export function Booking({ slug, name }: { slug: string; name: string }) {
     return () => {
       alive = false;
     };
-  }, [key]);
-  async function load() {
+  }, [key, preview]);
+  useEffect(() => {
+    if (!request || done) return;
+    toggle(true);
+    load(request.id);
+  }, [request]);
+  async function load(next = option) {
+    const n = ++latest.current;
+    setOption(next);
+    show(null);
+    pick("");
     setBusy(true);
     warn("");
     try {
-      const r = await post<Choices>("availability", { slug });
+      const r = preview
+        ? sampleSchedule(lessons.find((l) => l.id === next) || lessons[0])
+        : await post<Choices>("availability", { slug, option: next });
+      if (n !== latest.current) return;
       show(r);
       pick("");
       choose(r.options[0]);
     } catch (e) {
-      warn(message(e));
+      if (n === latest.current) warn(message(e));
     } finally {
-      setBusy(false);
+      if (n === latest.current) setBusy(false);
     }
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!list || !start || loading) return;
+    if (preview || !list || !start || loading) return;
     const data = Object.fromEntries(new FormData(e.currentTarget));
     warn("");
     setBusy(true);
@@ -87,6 +137,7 @@ export function Booking({ slug, name }: { slug: string; name: string }) {
         ...data,
         slug,
         version: list.version,
+        option,
         meeting: mode,
         start,
         agree: data.agree === "on",
@@ -191,11 +242,34 @@ export function Booking({ slug, name }: { slug: string; name: string }) {
       </button>
       {opened && (
         <>
+          {lessons.length > 1 && (
+            <label className="b-choice">
+              Вид занятия
+              <select
+                value={option}
+                disabled={loading}
+                onChange={(e) => load(e.target.value)}
+              >
+                {lessons.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.subject} · {l.minutes} мин ·{" "}
+                    {money(cost(l.price * 100, l.minutes))}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div aria-live="polite">
             {loading && !list && "Проверяем расписание…"}
           </div>
           {list && (
             <form onSubmit={submit}>
+              {preview && (
+                <p>
+                  Предпросмотр. Время дано для примера. На сайте ученик увидит
+                  свободные часы из вашего расписания.
+                </p>
+              )}
               <h3>
                 {list.subject} · {list.minutes} мин · {money(list.amount)}
               </h3>
@@ -271,9 +345,13 @@ export function Booking({ slug, name }: { slug: string; name: string }) {
                   <button
                     type="submit"
                     className="t-primary"
-                    disabled={!start || loading}
+                    disabled={preview || !start || loading}
                   >
-                    {loading ? "Проверяем…" : "Отправить заявку"}
+                    {preview
+                      ? "Отправка доступна после публикации"
+                      : loading
+                        ? "Проверяем…"
+                        : "Отправить заявку"}
                   </button>
                 </>
               )}
@@ -281,7 +359,11 @@ export function Booking({ slug, name }: { slug: string; name: string }) {
           )}
           {error && <p role="alert">{error}</p>}
           {error && !list && (
-            <button className="t-primary" onClick={load} disabled={loading}>
+            <button
+              className="t-primary"
+              onClick={() => load()}
+              disabled={loading}
+            >
               Повторить
             </button>
           )}

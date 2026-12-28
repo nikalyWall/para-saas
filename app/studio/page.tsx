@@ -1,26 +1,30 @@
+import { redirect } from "next/navigation";
 import { currentSpace } from "../../lib/server";
-import { pilotMode } from "../../lib/db";
-import { templates, type Theme } from "../../lib/site";
 import { isPlan } from "../../lib/plans";
+import { validPreset } from "../../lib/site-start";
 import { Builder } from "../../ui/Builder";
-export const metadata = { title: "Конструктор сайта" };
+
+export const metadata = { title: "Конструктор сайта и приложения" };
 export default async function Studio({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string>>;
 }) {
   const [params, space] = await Promise.all([searchParams, currentSpace()]);
-  const theme = Object.hasOwn(templates, params.theme)
-    ? (params.theme as Theme)
-    : null;
-  const plan = isPlan(params.plan) ? params.plan : null;
+  if (!space) {
+    const next = new URLSearchParams();
+    if (isPlan(params.plan)) next.set("plan", params.plan);
+    if (validPreset(params.sample)) next.set("sample", params.sample);
+    if (params.term === "year") next.set("term", "year");
+    redirect("/register" + (next.size ? "?" + next.toString() : ""));
+  }
   return (
     <Builder
       initial={space}
-      theme={theme}
-      plan={plan}
-      contact={params.tab === "contact"}
-      pilot={pilotMode}
+      annual={params.term === "year"}
+      initialTab={params.tab}
+      sample={validPreset(params.sample) ? params.sample : undefined}
+      suggested={isPlan(params.plan) ? params.plan : null}
     />
   );
 }

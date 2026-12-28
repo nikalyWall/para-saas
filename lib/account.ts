@@ -94,7 +94,7 @@ export async function register(x: any) {
       price: (draft.price || 1500) * 100,
       minutes: draft.minutes || 60,
       format: draft.format,
-      place: "Ссылку пришлю перед занятием",
+      place: "Класс в «Паре»",
       address: "Адрес сообщу после подтверждения",
       audience: "Ученики",
       experience: "Частная практика",

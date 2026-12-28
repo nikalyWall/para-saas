@@ -8,12 +8,14 @@ import {
   publicationError,
   withTemplate,
 } from "../lib/site";
-import { planIds, entitled } from "../lib/plans";
+import { planIds, entitled, planDate } from "../lib/plans";
 import { provider, priceMinor } from "../lib/billing";
 import { parseSite } from "../lib/validate";
 import type { DB } from "../lib/db";
 import {
   cost,
+  shortDate,
+  local,
   profile,
   fits,
   meetingOptions,
@@ -23,11 +25,11 @@ import { DateTime } from "luxon";
 import { attendanceFor } from "../lib/diary";
 
 test("Функции и месячные цены тарифов", () => {
-  assert.deepEqual(planIds.map(priceMinor), [99000, 199000, 499000]);
+  assert.deepEqual(planIds.map(priceMinor), [99000, 299000, 499000]);
   assert.equal(provider, null);
   for (const plan of planIds) {
     assert.ok(entitled(plan, "editor"));
-    for (const f of ["booking", "crm"] as const)
+    for (const f of ["booking", "crm", "lessons"] as const)
       assert.equal(entitled(plan, f), plan !== "site");
     for (const f of ["bot", "pwa", "portal"] as const)
       assert.equal(entitled(plan, f), plan === "full");
@@ -104,4 +106,21 @@ test("Без отметки не означает пропуск", () => {
     [summary.done, summary.waiting, summary.missed, summary.minutes],
     [1, 1, 1, 50],
   );
+});
+
+test("Короткие даты не зависят от версии ICU и зоны браузера", () => {
+  const t = local("2026-03-10T08:30:00Z");
+  assert.equal(shortDate(t, "ccc, d MMM · HH:mm"), "вт, 10 мар. · 11:30");
+  assert.equal(shortDate(t, "ccc, d MMMM в HH:mm"), "вт, 10 марта в 11:30");
+  assert.equal(shortDate(t.set({ month: 6 }), "d MMM"), "10 июн.");
+  assert.equal(shortDate(t.set({ month: 7 }), "d MMM"), "10 июл.");
+  assert.equal(
+    planDate("2026-03-10T22:30:00Z", "Europe/Moscow"),
+    "11 марта 2026",
+  );
+  assert.equal(
+    planDate("2026-03-10T22:30:00Z", "Asia/Yekaterinburg"),
+    "11 марта 2026",
+  );
+  assert.equal(planDate("2026-03-10T22:30:00Z", "UTC"), "10 марта 2026");
 });

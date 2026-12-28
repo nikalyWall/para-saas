@@ -1,11 +1,16 @@
 import { cookies } from "next/headers";
 import { familyCookie } from "../../../lib/account";
 import { invoke } from "../../../lib/invoke";
-import { AppMeta, RegisterApp } from "../../../ui/Install";
+import { AppEntry, overview, type AppParams } from "../../../ui/AppEntry";
+import { RegisterApp } from "../../../ui/Install";
 import { Logo } from "../../../ui/Basics";
-import { Portal } from "../../../ui/Portal";
+import { Portal, type Diary } from "../../../ui/Portal";
 export const metadata = { title: "Дневник" };
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: AppParams;
+}) {
   const raw = (await cookies()).get(familyCookie)?.value;
   const state = raw ? await invoke("diary", raw) : null;
   if (!state)
@@ -28,10 +33,15 @@ export default async function Page() {
         </div>
       </main>
     );
+  const initial: Diary = JSON.parse(JSON.stringify(state));
   return (
-    <>
-      <AppMeta role="learn" />
-      <Portal initial={JSON.parse(JSON.stringify(state))} />
-    </>
+    <AppEntry
+      view={initial.app}
+      params={searchParams}
+      role="learn"
+      summary={overview(initial)}
+    >
+      <Portal initial={initial} />
+    </AppEntry>
   );
 }
