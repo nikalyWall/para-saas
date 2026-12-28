@@ -1,17 +1,13 @@
 import { cookies } from "next/headers";
 import { familyCookie } from "../../../lib/account";
-import { family, portal } from "../../../lib/families";
-import { tx } from "../../../lib/db";
+import { invoke } from "../../../lib/invoke";
 import { AppMeta, RegisterApp } from "../../../ui/Install";
 import { Logo } from "../../../ui/Basics";
 import { Portal } from "../../../ui/Portal";
 export const metadata = { title: "Дневник" };
 export default async function Page() {
   const raw = (await cookies()).get(familyCookie)?.value;
-  const state = await tx(async (d) => {
-    const id = await family(d, raw);
-    return id ? portal(d, id, { action: "portal" }) : null;
-  });
+  const state = raw ? await invoke("diary", raw) : null;
   if (!state)
     return (
       <main className="work">

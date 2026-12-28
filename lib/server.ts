@@ -1,31 +1,16 @@
-import type { Plan } from "./plans";
 import { cookies } from "next/headers";
-import { owner, ownerCookie, familyCookie } from "./account";
-import { tx } from "./db";
-import { space } from "./workspace";
-import { family } from "./families";
+import { ownerCookie, familyCookie } from "./account";
+import { invoke } from "./invoke";
 export async function currentSpace() {
   const raw = (await cookies()).get(ownerCookie)?.value;
-  if (!raw) return null;
-  return tx(async (d) => {
-    const id = await owner(d, raw);
-    return id ? space(d, id) : null;
-  });
+  return raw ? invoke("space", raw) : null;
 }
 export async function currentFamily() {
   const raw = (await cookies()).get(familyCookie)?.value;
-  if (!raw) return null;
-  return tx((d) => family(d, raw));
+  return raw ? invoke("family", raw) : null;
 }
-
 /** Public navigation only needs the plan, never a teacher's draft or contact details. */
-export async function currentPlan(): Promise<Plan | null> {
+export async function currentPlan() {
   const raw = (await cookies()).get(ownerCookie)?.value;
-  if (!raw) return null;
-  return tx(async (d) => {
-    const id = await owner(d, raw);
-    if (!id) return null;
-    const w = await d.one("select plan from workspaces where teacher=$1", [id]);
-    return w?.plan ?? null;
-  });
+  return raw ? invoke("plan", raw) : null;
 }

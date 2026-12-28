@@ -1,8 +1,7 @@
 import { cache } from "react";
 import type { Metadata, Viewport } from "next";
 import { notFound, redirect } from "next/navigation";
-import { tx } from "../../../lib/db";
-import { publicSite } from "../../../lib/workspace";
+import { invoke } from "../../../lib/invoke";
 import { templates } from "../../../lib/site";
 import { TeacherSite } from "../../../ui/TeacherSite";
 import { Booking } from "../../../ui/Booking";
@@ -10,7 +9,7 @@ type Context = { params: Promise<{ slug: string }> };
 export const dynamic = "force-dynamic";
 const get = cache(async (slug: string) => {
   if (!/^[a-z0-9-]{3,40}$/.test(slug)) return null;
-  return tx((d) => publicSite(d, slug));
+  return invoke("site", slug);
 });
 export async function generateMetadata({ params }: Context): Promise<Metadata> {
   const data = await get((await params).slug);

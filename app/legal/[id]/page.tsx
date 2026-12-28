@@ -33,8 +33,7 @@ export default async function LegalPage({ params }: Props) {
           <h1>{documentTitles[id]}</h1>
           <p className="legal-intro">{doc.intro}</p>
           <aside>
-            Это пример для локального тестирования. Используйте вымышленные
-            данные.
+            Это пример для тестирования. Используйте вымышленные данные.
           </aside>
           {doc.sections.map(([title, text]) => (
             <section key={title}>

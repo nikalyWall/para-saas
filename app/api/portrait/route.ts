@@ -1,15 +1,15 @@
 import sharp from "sharp";
 import { type NextRequest } from "next/server";
-import { tx, ok, Problem, lockWorkspace } from "../../../lib/db";
-import { owner, ownerCookie } from "../../../lib/account";
+import { ok, Problem } from "../../../lib/db";
+import { invoke } from "../../../lib/invoke";
+import { ownerCookie } from "../../../lib/account";
 import { read, sameSite, json, failure } from "../../../lib/http";
 export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   try {
     sameSite(req);
-    const id = await tx((d) => owner(d, req.cookies.get(ownerCookie)?.value));
-    ok(id, "Для загрузки фото войдите в аккаунт", 401);
-    await tx((d) => d.throttle("portrait:" + id, 25));
+    const raw = req.cookies.get(ownerCookie)?.value || "";
+    await invoke("canUpload", raw);
     ok(
       ["image/jpeg", "image/png", "image/webp"].includes(
         req.headers.get("content-type") || "",
@@ -34,23 +34,7 @@ export async function POST(req: NextRequest) {
       });
     ok(pic.length <= 1500000, "Попробуйте фото меньшего размера", 413);
     return json(
-      await tx(async (d) => {
-        await lockWorkspace(d, id);
-        ok(
-          (
-            await d.one("select count(*) n from portraits where teacher=$1", [
-              id,
-            ])
-          ).n < 100,
-          "Достигнут лимит в 100 фотографий",
-          409,
-        );
-        const row = await d.one(
-          "insert into portraits(teacher,data) values($1,$2) returning id",
-          [id, pic],
-        );
-        return { image: "pic:" + row.id };
-      }),
+      await invoke("storePortrait", { raw, data: pic.toString("base64") }),
     );
   } catch (e) {
     return failure(e);

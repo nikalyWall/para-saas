@@ -1,3 +1,4 @@
+import { env } from "../../lib/db";
 import type { Metadata, Viewport } from "next";
 import { Chapters } from "./Chapters";
 import "./movie.css";
@@ -14,12 +15,12 @@ export const metadata: Metadata = {
     siteName: "Пара",
     locale: "ru_RU",
     type: "website",
-    ...(process.env.SITE_URL
+    ...(env.SITE_URL
       ? {
-          url: new URL("/film", process.env.SITE_URL),
+          url: new URL("/film", env.SITE_URL),
           images: [
             {
-              url: new URL("/landing/lesson.jpg", process.env.SITE_URL),
+              url: new URL("/landing/lesson.jpg", env.SITE_URL),
               width: 1920,
               height: 1080,
             },

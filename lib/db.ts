@@ -1,10 +1,26 @@
 import { Pool, PoolClient } from "pg";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { DateTime } from "luxon";
-export const env = process.env;
+import { demo, isHostedDemo } from "./demo";
+
+// This flag is provided only by the isolated Edge bundle. Never forward
+// Supabase's runtime configuration or its database URL to the Next.js server.
+const worker = process.env.PARA_DEMO_WORKER === "1";
+export const hostedDemo = isHostedDemo(process.env);
+export const env: NodeJS.ProcessEnv =
+  worker || hostedDemo
+    ? {
+        NODE_ENV: "production",
+        SITE_URL: demo.origin,
+        PARA_TRUST_PROXY: "1",
+        PARA_DATABASE_URL: worker ? process.env.SUPABASE_DB_URL : undefined,
+      }
+    : process.env;
 export const pilotMode =
-  env.PARA_PLAN_MODE === "pilot" &&
-  /^http:\/\/(127\.0\.0\.1|localhost):[0-9]+$/.test(env.SITE_URL || "");
+  worker ||
+  hostedDemo ||
+  (env.PARA_PLAN_MODE === "pilot" &&
+    /^http:\/\/(127\.0\.0\.1|localhost):[0-9]+$/.test(env.SITE_URL || ""));
 export const botReady = () =>
   !!(
     env.BOT_TOKEN &&
@@ -15,7 +31,7 @@ export const botReady = () =>
 const g = globalThis as typeof globalThis & { paraStudioPool?: Pool };
 export const pool = (g.paraStudioPool ??= new Pool({
   connectionString: env.PARA_DATABASE_URL,
-  max: 6,
+  max: worker ? 1 : 6,
   connectionTimeoutMillis: 5000,
   idleTimeoutMillis: 5000,
   allowExitOnIdle: true,
@@ -103,6 +119,7 @@ export async function tx<T>(fn: (d: DB) => Promise<T>) {
   const d = new DB(c);
   try {
     await c.query("begin");
+    if (worker) await c.query("set local role para_saas_app");
     await c.query("set local search_path = para_studio, pg_catalog");
     await c.query("set local lock_timeout = '4s'");
     const r = await fn(d);

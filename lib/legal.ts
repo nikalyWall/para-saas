@@ -1,6 +1,6 @@
 // Increment on any change to the demo documents. Never carry demo
 // confirmations over to the eventual live service.
-export const legalEdition = "demo-2026-12-28.2";
+export const legalEdition = "demo-2026-12-28.3";
 export const documentTitles = {
   terms: "Пользовательское соглашение",
   privacy: "Политика обработки персональных данных",

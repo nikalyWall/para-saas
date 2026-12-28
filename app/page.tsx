@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { currentPlan } from "../lib/server";
-import { pilotMode } from "../lib/db";
+import { env, pilotMode } from "../lib/db";
 import { Landing } from "../ui/landing/Landing";
 import { Pricing } from "../ui/Pricing";
 
@@ -16,11 +16,11 @@ export const metadata: Metadata = {
     locale: "ru_RU",
     type: "website",
     siteName: "Пара",
-    ...(process.env.SITE_URL && {
-      url: process.env.SITE_URL,
+    ...(env.SITE_URL && {
+      url: env.SITE_URL,
       images: [
         {
-          url: new URL("/landing/lesson.jpg", process.env.SITE_URL),
+          url: new URL("/landing/lesson.jpg", env.SITE_URL),
           width: 1920,
           height: 1080,
           alt: "Пара. Время между уроками теперь ваше.",
