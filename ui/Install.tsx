@@ -1,11 +1,18 @@
 "use client";
 import { useState, useEffect } from "react";
+import { iconPath, type AppView } from "../lib/app-design";
 import { Smartphone } from "lucide-react";
 type BeforeInstall = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: string }>;
 };
-export function AppMeta({ role }: { role: "crm" | "learn" }) {
+export function AppMeta({
+  role,
+  view,
+}: {
+  role: "crm" | "learn";
+  view: AppView;
+}) {
   return (
     <>
       <link
@@ -13,12 +20,10 @@ export function AppMeta({ role }: { role: "crm" | "learn" }) {
         href={"/cabinet/" + role + "/manifest.webmanifest"}
         crossOrigin="use-credentials"
       />
-      <link rel="apple-touch-icon" href="/180.png" />
+      <link rel="apple-touch-icon" href={iconPath(view, 180)} />
+      <meta name="theme-color" content={view.color} />
       <meta name="apple-mobile-web-app-capable" content="yes" />
-      <meta
-        name="apple-mobile-web-app-title"
-        content={role === "crm" ? "Пара" : "Дневник"}
-      />
+      <meta name="apple-mobile-web-app-title" content={view.shortName} />
     </>
   );
 }

@@ -61,57 +61,35 @@ async function path(plan, width) {
   try {
     let name = "Мария Тестова";
     if (plan === "site") {
-      await page.goto("/studio?theme=atlas");
-      await btn("Блоки").click();
-      await page.locator(".ed-pick").first().click();
-      await page.getByLabel("Ваше имя", { exact: true }).fill(name);
-      await page
-        .getByLabel("Заголовок", { exact: true })
-        .fill("Английский для поездок");
-      await btn("Готово").click();
-      await page.locator(".ed-brand .w-logo").click();
-      await page.waitForURL(base + "/");
-    } else if (plan === "full") {
-      await page.goto("/#demo");
-      await page.locator(".para-dialog .para-demo-start").click();
-      await page.locator(".para-dialog").waitFor({ state: "detached" });
+      await page.goto("/studio");
+      await page.waitForURL("**/register");
+      assert.equal(await page.locator(".ed-shell").count(), 0);
+      await page.locator(".w-logo").click();
+      await page.locator(".para-create").click();
+      await page.waitForURL("**/register");
     } else {
-      await page.goto("/register?plan=unknown");
+      if (plan === "full") {
+        await page.goto("/#demo");
+        await page.locator(".para-dialog .para-demo-start").click();
+        await page.waitForURL("**/register");
+        await page.goto("/#pricing");
+      } else {
+        await page.goto("/");
+        await btn("Меню").click();
+        await page
+          .locator("#nav-mobile")
+          .getByRole("link", { name: "Тарифы" })
+          .click();
+      }
       await page.waitForURL("**/#pricing");
-      await page.goto("/");
-      await btn("Меню").click();
-      await page
-        .locator("#nav-mobile")
-        .getByRole("link", { name: "Тарифы" })
-        .click();
+      const offer = page.locator(".p-choose").nth(plan === "full" ? 2 : 1);
+      assert.equal(await offer.getAttribute("href"), "/register?plan=" + plan);
+      await offer.click();
+      await page.waitForURL("**/register?plan=" + plan);
     }
-    if (plan === "site") await page.locator(".para-create").click();
-    await page.waitForURL("**/#pricing");
-    await page.waitForFunction(() => {
-      const top = document
-        .querySelector("#pricing")
-        .getBoundingClientRect().top;
-      return top >= 40 && top < innerHeight / 3;
-    });
-    const index = ["site", "crm", "full"].indexOf(plan);
-    const offer = page.locator(".p-choose").nth(index);
-    assert.equal(await offer.getAttribute("href"), "/register?plan=" + plan);
-    await offer.click();
-    await page.waitForURL("**/register?plan=" + plan);
     await scan(page);
-    const tariff = page.getByLabel("Тариф", { exact: true });
-    assert.equal(await tariff.inputValue(), plan);
-    const field = page.getByLabel("Ваше имя", { exact: true });
-    if (plan === "site") {
-      await page.getByText(/Продолжить черновик из этой вкладки/).waitFor();
-      assert.equal(await field.inputValue(), name);
-    } else await field.fill(name);
-    if (plan === "full") {
-      await tariff.selectOption("site");
-      assert.equal(page.url(), base + "/register?plan=site");
-      await tariff.selectOption(plan);
-      assert.equal(await field.inputValue(), name);
-    }
+    assert.equal(await page.getByLabel("Тариф", { exact: true }).count(), 0);
+    await page.getByLabel("Ваше имя", { exact: true }).fill(name);
     await page.locator("[name=email]").fill(email);
     await page.locator("[name=password]").fill(password);
     const t = page.locator("[name=terms]"),
@@ -151,10 +129,9 @@ async function path(plan, width) {
     const w = await account(page);
     assert.equal(w.plan, plan);
     assert.equal(w.draft.name, name);
-    if (plan === "site") {
-      assert.equal(w.draft.blocks[0].title, "Английский для поездок");
-      assert.equal(w.draft.theme, "atlas");
-    }
+    assert.equal(w.active, false);
+    assert.equal(w.published, null);
+    assert.equal(w.orders.length, 0);
     const log = await events(w.teacher);
     assert.deepEqual(
       log.map((r) => r.document),
@@ -187,23 +164,16 @@ async function path(plan, width) {
     } else if (plan === "full") {
       await page.goto("/register?plan=site");
       await page.getByRole("link", { name: /Уже есть аккаунт/ }).click();
-      await page.waitForURL("**/login?plan=site");
+      await page.waitForURL("**/login");
       await login();
-      const modal = page.getByRole("dialog");
-      await modal.waitFor();
-      assert.equal(
-        (await account(page)).plan,
-        "full",
-        "Выбор нового тарифа требует подтверждения",
-      );
-      await btn("Закрыть").click();
+      await page.waitForURL("**/studio");
       assert.equal((await account(page)).plan, "full");
+      assert.equal((await account(page)).active, false);
       await page.goto("/#pricing");
       await page.locator(".p-choose").first().click();
-      await modal.waitFor();
-      await btn("Подключить без оплаты").click();
-      await modal.waitFor({ state: "hidden" });
-      assert.equal((await account(page)).plan, "site");
+      await page.waitForURL(/studio\?tab=publish&plan=site/);
+      assert.equal((await account(page)).plan, "full");
+      assert.equal((await account(page)).orders.length, 0);
     }
     console.log(
       "Лендинг, выбор, согласия, конструктор и повторный вход",

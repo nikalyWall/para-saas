@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
-import { currentPlan } from "../../lib/server";
+import { currentAccess } from "../../lib/server";
 import { isPlan, planDestination } from "../../lib/plans";
 import { pilotMode } from "../../lib/db";
+import { validPreset, validSubject } from "../../lib/site-start";
 import { Register } from "../../ui/Register";
 
 export const metadata = { title: "Регистрация преподавателя" };
@@ -9,10 +10,35 @@ export const metadata = { title: "Регистрация преподавате�
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string | string[] }>;
+  searchParams: Promise<{
+    plan?: string | string[];
+    term?: string;
+    subject?: string;
+    sample?: string;
+  }>;
 }) {
-  const [{ plan }, active] = await Promise.all([searchParams, currentPlan()]);
-  if (!isPlan(plan)) redirect("/#pricing");
-  if (active) redirect(planDestination(plan, active));
-  return <Register initial={plan} pilot={pilotMode} />;
+  const [{ plan, term, subject, sample }, access] = await Promise.all([
+    searchParams,
+    currentAccess(),
+  ]);
+  if (access)
+    redirect(
+      isPlan(plan)
+        ? planDestination(
+            plan,
+            access.active ? access.plan : undefined,
+            true,
+            term === "year" ? "year" : "month",
+          )
+        : "/studio",
+    );
+  return (
+    <Register
+      subject={validSubject(subject) ? subject : undefined}
+      preset={validPreset(sample) ? sample : undefined}
+      annual={term === "year"}
+      initial={isPlan(plan) ? plan : "site"}
+      pilot={pilotMode}
+    />
+  );
 }

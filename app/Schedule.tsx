@@ -9,7 +9,13 @@ import {
   Plus,
   SlidersHorizontal,
 } from "lucide-react";
-import { local, duration, lessonFormat, type Lesson } from "../lib/shared";
+import {
+  shortDate,
+  local,
+  duration,
+  lessonFormat,
+  type Lesson,
+} from "../lib/shared";
 import {
   agendaTotals,
   dateRange,
@@ -293,7 +299,7 @@ export function Schedule({
             }
             onClick={() => focusDay(key)}
           >
-            <span>{d.toFormat("ccc")}</span>
+            <span>{shortDate(d, "ccc")}</span>
             <b>{d.day}</b>
             <i aria-hidden>
               <span

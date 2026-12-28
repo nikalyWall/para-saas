@@ -6,11 +6,11 @@ export const metadata = { title: "Аккаунт и тариф" };
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string | string[] }>;
+  searchParams: Promise<{ plan?: string | string[]; term?: string }>;
 }) {
-  const [w, { plan }] = await Promise.all([currentSpace(), searchParams]);
+  const [w, { plan, term }] = await Promise.all([currentSpace(), searchParams]);
   const suggested = isPlan(plan) ? plan : null;
   if (!w)
     redirect(suggested ? "/login?plan=" + suggested : "/login?to=account");
-  return <Account initial={w} suggested={suggested} />;
+  return <Account initial={w} suggested={suggested} annual={term === "year"} />;
 }

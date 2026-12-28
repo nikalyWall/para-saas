@@ -1,7 +1,7 @@
 import { base, random } from "./api-helper.mjs";
-import { chromium } from "playwright";
+import { previewBrowser } from "./preview-browser.mjs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ channel: "chrome", headless: true });
+const browser = await previewBrowser();
 const errors = [];
 const page = await browser.newPage({
   baseURL: base,
@@ -24,6 +24,14 @@ page.on("console", (m) => {
 const slug = "s" + random();
 try {
   await page.goto("/studio?plan=site");
+  await page.waitForURL("**/register?plan=site");
+  await fill("Ваше имя", "Марина Александровна");
+  await fill("Электронная почта", slug + "@example.invalid");
+  await fill("Пароль", random());
+  await page.locator("input[name=terms]").check();
+  await page.locator("input[name=processing]").check();
+  await click("Зарегистрироваться");
+  await page.waitForURL("**/studio");
   await click("Блоки");
   await page.locator(".ed-pick").first().click();
   await fill("Ваше имя", "Марина Александровна");
@@ -44,21 +52,18 @@ try {
   await fill("Текст", "Практика на простых задачах");
   await click("Выше");
   await click("Готово");
+  await page
+    .getByRole("button", { name: "Готово", exact: true })
+    .waitFor({ state: "hidden" });
   await page.reload();
   await page.locator(".t-part h2", { hasText: "Летняя программа" }).waitFor();
   await click("Просмотр");
   await shot("small-preview");
   await click("Опубликовать");
   await fill("Адрес сайта", slug);
-  await click("Создать аккаунт");
-  await fill("Электронная почта", slug + "@example.invalid");
-  await fill("Пароль", random());
-  await page.locator("input[name=terms]").check();
-  await page.locator("input[name=processing]").check();
-  await click("Создать аккаунт и сохранить");
-  await page.locator("dialog").waitFor({ state: "hidden" });
   await page.locator("input[name=distribute]").check();
-  await click("Опубликовать сайт");
+  await click("К тестовой оплате");
+  await click("Оплатить и опубликовать");
   await page.getByText("Сайт опубликован", { exact: true }).waitFor();
   await page.locator('dialog .emotion-cat[data-mood="happy"] svg').waitFor();
   await shot("small-published");
@@ -100,7 +105,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "Гостевой черновик, мобильная перестановка блоков, оформление, один мессенджер и публикация на телефоне. Проверка ширины 320–1024 пройдена",
+    "Бесплатная регистрация, мобильная перестановка блоков, оформление, один мессенджер и публикация на телефоне. Проверка ширины 320–1024 пройдена",
   );
 } catch (e) {
   await shot("small-fail");

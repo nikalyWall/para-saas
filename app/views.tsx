@@ -16,12 +16,14 @@ import {
   Lesson,
   State,
   labels,
+  shortDate,
   local,
   duration,
   money,
   lessonFormat,
 } from "../lib/shared";
 import { Avatar, useApp, Empty, Badge } from "./common";
+import { roomLink } from "../lib/classroom-model";
 import { bookingUrl } from "../lib/navigation";
 const sum = (list: any[], k: string) => list.reduce((v, r) => v + r[k], 0);
 const expired = (l: Lesson, s: State) =>
@@ -139,9 +141,21 @@ export function LessonDetails({ l }: { l: Lesson }) {
           {s.zone === "Europe/Moscow" ? "МСК" : s.zone}
         </b>
         <span>
-          План {duration(l.minutes)} · {money(l.rate)}/ч
+          План {duration(l.minutes)}
+          {t && " · " + money(l.rate) + "/ч"}
         </span>
-        {(t || l.status === "planned") && l.place && <Place lesson={l} />}
+        {(t || l.status === "planned") &&
+          l.place &&
+          l.place !== "Класс в «Паре»" && <Place lesson={l} />}
+        {t &&
+          !s.practice &&
+          !!s.plan &&
+          l.status === "planned" &&
+          l.meeting === "online" && (
+            <a className="primary classroom-link" href={roomLink(l.id)}>
+              <Video /> Перейти в класс
+            </a>
+          )}
         {t && l.contact && <span>{l.contact}</span>}
         {l.status === "request" && (
           <b>Резерв до {local(l.expires, s.zone).toFormat("dd.MM HH:mm")}</b>
@@ -183,7 +197,8 @@ export function LessonDetails({ l }: { l: Lesson }) {
         {l.reason && <p>{l.reason}</p>}
         {l.status === "done" && (
           <b>
-            Факт {duration(l.fact)} · {money(l.cost)}
+            Факт {duration(l.fact)}
+            {t && " · " + money(l.cost)}
           </b>
         )}
         {s.changes
@@ -399,7 +414,7 @@ export function WeekChart({ lessons }: { lessons: Lesson[] }) {
               style={{ height: (fact / max) * 100 + "%" }}
             />
           </span>
-          <span>{date.toFormat("ccc")}</span>
+          <span>{shortDate(date, "ccc")}</span>
           <small className="tip">
             {date.toFormat("d MMMM")}
             <br />

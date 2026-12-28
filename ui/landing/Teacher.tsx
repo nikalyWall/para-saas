@@ -1,3 +1,4 @@
+import GlassButton from "@/components/liquid-glass/glass-button";
 import { EmotionCat } from "../../app/EmotionCat";
 import type { OpenDemo } from "./types";
 import {
@@ -42,12 +43,28 @@ export default function Teacher({
     >
       <h2 id="teacher-title">Кабинет репетитора</h2>
       <p>
-        Планируйте занятия онлайн и у себя дома. В табеле видно, кто уже
-        заплатил за уроки.
+        Ведите уроки, проверяйте задания и отмечайте полученные оплаты в личном
+        табеле.
       </p>
-      <button className="para-action blue" onClick={() => open("today")}>
-        Попробовать
-      </button>
+      <div className="teacher-actions">
+        <GlassButton
+          material="tinted"
+          className="para-action blue"
+          onClick={() => open("today")}
+        >
+          Попробовать
+        </GlassButton>
+        <GlassButton
+          material="tinted"
+          className="para-film-start"
+          size="md"
+          icon={<Play />}
+          iconPosition="start"
+          onClick={film}
+        >
+          Смотреть видео · 1:55
+        </GlassButton>
+      </div>
       <Features
         items={[
           [CalendarDays, "Расписание", "Уроки и свободные окна"],
@@ -74,9 +91,7 @@ export default function Teacher({
             width="1376"
             height="812"
             src={
-              done
-                ? "/landing/glass-today-done.webp"
-                : "/landing/glass-today.webp"
+              done ? "/studio/demo/today-done.webp" : "/studio/demo/today.webp"
             }
             alt="План на сегодня в «Паре»"
             fetchPriority="high"
@@ -84,9 +99,6 @@ export default function Teacher({
         </button>
       </div>
       <div className="para-float">
-        <button className="para-looks-link" onClick={film}>
-          <Play /> Смотреть видео · 1:55
-        </button>
         <a className="para-release" href="#lesson">
           <div className="para-school">
             <img src="/bell.webp" alt="" width="56" height="56" />

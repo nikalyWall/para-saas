@@ -1,0 +1,514 @@
+/* The SDK renders the moving lenses. These surfaces also work with motion or WebGL disabled. */
+:root {
+  --para-blue: #2463da;
+  --para-line: #d7e5ff26;
+  --para-shadow: inset 0 1px 0 #ffffff1a, 0 16px 38px #0000001f;
+  --para-night:
+    radial-gradient(70% 730px at 5% 0%, #263d6f80, transparent 78%),
+    radial-gradient(70% 760px at 97% 0%, #38295782, transparent 70%), #080b14;
+  --para-glass:
+    linear-gradient(130deg, #a4c6ff12, transparent 56%, #b5a7ff09), #161d2ab5;
+}
+.work:not(.class-room, .study-overlay) {
+  --canvas: #0a0e1a;
+  --panel: #161d2c;
+  --top: #202a3f;
+  --edge: var(--para-line);
+  --dim: #c4cce0;
+  --muted: #a8b4cf;
+  --blue: #a4cdff;
+  background: var(--para-night);
+  overflow-x: clip;
+}
+.work:has(> .w-auth) {
+  background:
+    url(/studio/refraction.svg) top center/100% max(640px, 95dvh) no-repeat,
+    radial-gradient(49% 84% at 8% 30%, #24518886, transparent),
+    radial-gradient(46% 65% at 91% 30%, #44378482, transparent),
+    #080d19;
+}
+.work .w-auth {
+  max-width: min(100%, 520px);
+}
+.work .w-auth.w-register {
+  max-width: min(100%, 570px);
+}
+.work
+  :is(.w-auth > section, .w-card, .a-current, .w-sheet, .w-register > section) {
+  background: var(--para-glass);
+  border: 1px solid var(--para-line);
+  box-shadow: var(--para-shadow);
+  backdrop-filter: blur(28px) saturate(133%);
+  border-radius: 26px;
+}
+.work :is(.w-auth > section, .w-register > section, .w-sheet) {
+  background: linear-gradient(125deg, #a7c7ff11, transparent), #131a2be8;
+  box-shadow:
+    inset 0 1px #ffffff23,
+    0 25px 90px #03081652;
+}
+.work .w-sheet {
+  background-color: #101726f5;
+}
+.work .w-sheet::backdrop {
+  background: #03071283;
+  backdrop-filter: blur(10px);
+}
+.work .register-topic {
+  border: 1px solid #98c7ff38;
+  padding: 10px 14px;
+  border-radius: 17px;
+  font-size: 14px;
+  background: #9ac8ff0d;
+  color: #c3dfff;
+}
+.work .w-auth h1 {
+  letter-spacing: -0.045em;
+  font-size: clamp(29px, 4vw, 36px);
+}
+.work .w-input,
+.work .ed-fields .w-input {
+  background: #c5d8ff0d;
+  box-shadow: inset 0 1px 2px #0309182b;
+  border: 1px solid #cedfff2e;
+  border-radius: 13px;
+  color: #f6f9ff;
+}
+.work .w-input:focus,
+.work .ed-fields .w-input:focus {
+  border-color: #9fcaff;
+  box-shadow: 0 0 0 3px #659cff26;
+}
+.work select.w-input option {
+  background: #121c30;
+}
+.work .w-button:not(.quiet, .danger, .bright) {
+  border-radius: 40px;
+  border: 1px solid #d6e8ff2b;
+  background: #b8d1ff0f;
+  box-shadow: inset 0 1px 1px #ffffff14;
+}
+.work .w-button:not(.quiet, .danger, .bright):hover:not(:disabled) {
+  background: #bfd7ff20;
+}
+.work .w-button.bright,
+.work .w-button.bright:hover:not(:disabled) {
+  border-radius: 40px;
+  background: #d9e9ff;
+  color: #0c1a32;
+  box-shadow:
+    inset 0 1px #fff,
+    0 5px 18px #01061326;
+}
+.work .w-button.para-main-action,
+.work .w-button.para-main-action:hover:not(:disabled) {
+  color: #fff;
+  background: var(--para-blue);
+  border: 1px solid #abc8ff77;
+  box-shadow:
+    inset 0 1px 0 #ffffff47,
+    0 4px 22px #143f9242;
+  border-radius: 40px;
+  line-height: 1.25;
+  gap: 7px;
+  min-height: 42px;
+  height: auto;
+}
+.work .w-button.para-main-action:hover:not(:disabled) {
+  background: #2b6aea;
+}
+.work :is(.w-auth, .checkout) .para-main-action {
+  min-height: 48px;
+}
+.work .w-button.para-main-action svg {
+  vertical-align: middle;
+}
+.work .w-button.danger,
+.work .w-icon {
+  border-radius: 40px;
+}
+.work .w-icon {
+  background: #c9dcff0c;
+  color: #c9d5ee;
+}
+.work .w-icon:not(:disabled):hover {
+  background: #c9dcff22;
+  color: white;
+}
+.work .w-card,
+.work .a-current {
+  backdrop-filter: blur(14px);
+}
+.work :is(.account, .family) > header {
+  border-bottom-color: #b9d1ff1f;
+  gap: 10px;
+}
+.work .w-card .f-task {
+  background: transparent;
+}
+.work .f-lesson .f-actions {
+  gap: 6px;
+}
+.work .w-sheet :is(.pay-bill, .w-card) {
+  background: #b4d7ff0a;
+  border: 1px solid var(--para-line);
+  border-radius: 20px;
+}
+.work .w-sheet .pay-demo {
+  background: #15413470;
+  color: #abf0d7;
+  border-radius: 18px;
+  border: 1px solid #84ffdb38;
+}
+.work .w-sheet .pay-bill ul {
+  gap: 7px;
+}
+.work .w-sheet .pay-bill h3 {
+  margin: 0;
+}
+.work .w-check a,
+.work .w-hint a {
+  color: #bbdaff;
+}
+.work .glass-segments,
+.site-showcase .glass-segments {
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  border-radius: 30px;
+  background: #090e1e60;
+  gap: 3px;
+  border: 1px solid #d4e4ff24;
+  box-shadow: inset 0 1px #ffffff0f;
+}
+.work .glass-segments button,
+.site-showcase .glass-segments button {
+  background: transparent;
+  color: #bdc9df;
+  border-radius: 32px;
+  min-width: 0;
+}
+.work .glass-segments button:is([aria-checked="true"], [data-checked]),
+.site-showcase
+  .glass-segments
+  button:is([aria-checked="true"], [data-checked]) {
+  color: white;
+}
+.glass-segments button [data-glass-highlight] {
+  background-color: #b8d5ff28;
+  box-shadow:
+    inset 0 1px 1px #ffffff24,
+    0 3px 8px #0002;
+}
+.work .ed-stage {
+  background:
+    radial-gradient(#bed9ff14 0.78px, transparent 1px) 0 0 / 17px 17px,
+    transparent;
+}
+.work .ed-stage:has([data-app="true"]) {
+  background:
+    url(/studio/refraction.svg) center/100% 100% no-repeat,
+    radial-gradient(55% 78% at 74% 60%, #6863b638, transparent),
+    transparent;
+}
+.work .ed-bar,
+.work .ed-foot,
+.work .ed-mobile-tabs {
+  background: #0d1425db;
+  backdrop-filter: blur(24px) saturate(145%);
+  border-color: #cddfff20;
+  box-shadow: inset 0 1px #ffffff0c;
+}
+.work .ed-inspector {
+  background: linear-gradient(155deg, #1d2c48a8, transparent 50%), #0f1524dd;
+}
+.work .ed-nav,
+.work .ed-tabs,
+.work .ed-panel-head {
+  background: transparent;
+}
+.work .ed-tabs {
+  gap: 3px;
+}
+.work .ed-tabs button,
+.work .ed-mobile-tabs button {
+  border-radius: 16px;
+  color: #c3cfe6;
+}
+.work .ed-tabs button[aria-pressed="true"] {
+  color: white;
+  background: #9cc8ff20;
+  box-shadow: inset 0 1px #a8c9ff36;
+}
+.work .ed-tabs button:hover,
+.work .ed-mobile-tabs button:hover {
+  background: #ffffff12;
+}
+.work .ed-canvas:not([data-app="true"]) {
+  box-shadow:
+    0 18px 65px #02061463,
+    0 0 0 1px #cbd9ff36;
+}
+.work :is(.ed-devices, .ed-segment) {
+  background: #94bfff0d;
+  box-shadow: 0 0 0 1px #dce5ff1a;
+  border-radius: 27px;
+}
+.work .ed-devices .w-icon,
+.work .ed-segment button {
+  background: transparent;
+  color: #b8c5e1;
+  border-radius: 28px;
+}
+.work .ed-devices button[aria-pressed="true"],
+.work .ed-segment button[aria-pressed="true"] {
+  background: #e8efff29;
+  color: white;
+  box-shadow:
+    inset 0 1px #fff3,
+    0 2px 6px #0002;
+}
+.work .ed-shell .glass-segments:not(.para-period) {
+  gap: 2px;
+  padding: 4px;
+}
+.work .ed-shell .glass-segments:not(.para-period) button {
+  font-size: 13px;
+  flex: auto;
+  min-width: 0;
+  padding: 5px 8px;
+  min-height: 35px;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.work .ed-shell .ed-modes.glass-segments button {
+  flex: 1;
+}
+.work .ed-slider {
+  min-width: 0;
+  padding: 6px 1px;
+}
+.work .ed-slider label,
+.work .pa-enable {
+  color: #e0e9fa;
+  font-size: 13px;
+}
+.work .pa-enable [role="switch"] {
+  background: #16233d;
+}
+.work .ed-shell .pa-preview > .pa-roles {
+  background: #10182dcc;
+  box-shadow:
+    inset 0 1px #ffffff1f,
+    0 8px 22px #02091e23;
+}
+.work
+  :is(.ed-block, .ed-item, .ed-themes button, .ed-page-row, .ed-offers button) {
+  background: #c8d6ff09;
+  border-color: var(--para-line);
+}
+.work .ed-offers button[aria-pressed="true"] {
+  background: #568af02b;
+  border-color: #a6d4ff;
+}
+.work .ed-price-lesson {
+  display: grid;
+  gap: 4px;
+  padding: 13px 15px;
+  border-radius: 17px;
+  background: #abcaff10;
+  color: #e2edff;
+}
+.ed-price-lesson span,
+.ed-price-lesson small {
+  font-size: 12px;
+  color: #bbc9e2;
+}
+.work .ed-price-lesson b {
+  font-size: 17px;
+  font-weight: 640;
+}
+.p-pricing .p-prices article {
+  background: var(--para-glass);
+  border: 1px solid var(--para-line);
+  box-shadow: var(--para-shadow);
+  backdrop-filter: blur(22px);
+  border-radius: 28px;
+}
+.p-pricing .p-prices article[data-plan="crm"] {
+  background:
+    radial-gradient(100% 58% at 100% 0, #516aad57, transparent),
+    linear-gradient(140deg, #192c54b8, #151d30);
+  border-color: #a4caff54;
+}
+.p-pricing .p-prices article[data-current="true"] {
+  border-color: #b2d8ff;
+  box-shadow:
+    0 0 0 2px #b6d6ff48,
+    var(--para-shadow);
+}
+.p-pricing .p-prices .p-choose {
+  border-radius: 34px;
+  background: #e6eeff;
+  color: #0d1d39;
+  border: 1px solid #ffffff50;
+  min-height: 46px;
+  line-height: 1.35;
+  align-items: center;
+  justify-content: center;
+  font-weight: 650;
+}
+.p-pricing .p-prices [data-plan="crm"] .p-choose:not(:disabled) {
+  background: #2562d6;
+  color: white;
+}
+.p-pricing .p-prices .p-choose:disabled {
+  background: #ffffff17;
+  color: #d9e6ff;
+}
+.p-pricing .p-prices .p-choose svg {
+  vertical-align: middle;
+}
+.p-pricing .p-prices .p-rate .para-year-hint,
+.p-pricing .p-prices .p-rate .para-saving {
+  color: #a0f1cd;
+  display: block;
+  width: fit-content;
+  margin-top: 12px;
+  font-size: 13px;
+  letter-spacing: 0;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 24px;
+  background: #4fc29412;
+  border: 1px solid #60efc02b;
+  line-height: 1.4;
+}
+.p-pricing .p-prices .p-rate .para-saving {
+  background: #73ebba1e;
+}
+.p-pricing .p-prices .p-rate .para-saving del {
+  color: #d3d9ea;
+}
+.p-pricing .p-prices .p-rate {
+  line-height: 1.15;
+}
+.para-landing .p-pricing {
+  position: relative;
+}
+.para-landing .p-pricing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(48% 56% at 80% 47%, #6b41a337, transparent),
+    radial-gradient(57% 51% at 12% 58%, #17599b4d, transparent);
+  z-index: -1;
+}
+@media (max-width: 760px) {
+  .work .ed-inspector {
+    background: linear-gradient(145deg, #344d763b, transparent 40%), #0e1627f5;
+    backdrop-filter: blur(26px);
+  }
+  .work .ed-mobile-tabs {
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  .work .w-button.para-main-action.ed-publish {
+    font-size: 13px;
+    min-height: 36px;
+    padding: 8px 13px;
+  }
+  .work .ed-bar .ed-actions {
+    gap: 4px;
+  }
+  .work .ed-inspector .pa-controls .pa-roles button {
+    padding-inline: 6px !important;
+    font-size: 12px !important;
+  }
+  .work:has(> .w-auth) {
+    background-size:
+      140% 85%,
+      auto,
+      auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-segments *,
+  .work .para-main-action {
+    transition-duration: 0s !important;
+  }
+}
+@media (forced-colors: active) {
+  [data-glass-host] canvas {
+    display: none !important;
+  }
+  .glass-segments button[aria-checked="true"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+.work .ed-next {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 14px;
+  min-height: 44px;
+  padding: 8px 11px;
+  background: linear-gradient(120deg, #438ef528, #876eff12);
+  border-radius: 17px;
+  border: 1px solid #86bbff38;
+  box-shadow: inset 0 1px 0 #ffffff17;
+  color: #dae9ff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+}
+.work .ed-next:hover {
+  background: #5487e433;
+}
+.work .ed-next span {
+  display: inline-flex;
+  align-items: center;
+  background: #aacdff26;
+  color: #c1dfff;
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+.work .ed-next svg {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+}
+
+.ed-fields .pa-controls,
+.ed-fields .ed-slider,
+.ed-fields .para-period,
+.ed-fields .para-main-action {
+  overflow: clip;
+  overflow-clip-margin: 10px;
+}
+.work .ed-stage .pa-preview > .pa-roles {
+  overflow: clip;
+  overflow-clip-margin: 7px;
+  isolation: isolate;
+}
+@media (max-width: 880px) {
+  .work .ed-shell[data-preview="true"] .pa-preview .pa-roles {
+    margin: 8px 0;
+    width: calc(100% - 16px);
+    border-radius: 34px;
+  }
+  .work .ed-shell .ed-stage .pa-preview > .pa-roles {
+    background-color: #0f172bea;
+    backdrop-filter: blur(20px);
+  }
+  .work .ed-shell .ed-stage .pa-preview .pa-roles button {
+    padding-inline: 6px;
+    min-height: 36px;
+    font-size: 12px;
+  }
+}

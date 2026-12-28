@@ -1,3 +1,4 @@
+import GlassButton from "@/components/liquid-glass/glass-button";
 import type { OpenDemo } from "./types";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -29,12 +30,14 @@ export default function Styles({ open }: { open: OpenDemo }) {
             </button>
           ))}
         </div>
-        <button
+        <GlassButton
           className="para-action"
+          material="tinted"
+          icon={<ArrowUpRight />}
           onClick={() => open("today", looks[style][0])}
         >
-          Открыть «{looks[style][1]}» <ArrowUpRight />
-        </button>
+          {"Открыть «" + looks[style][1] + "»"}
+        </GlassButton>
       </div>
       <button
         className="para-sample"
@@ -44,7 +47,11 @@ export default function Styles({ open }: { open: OpenDemo }) {
         <img
           key={style}
           loading="lazy"
-          src={"/landing/" + looks[style][0] + "-today.webp"}
+          src={
+            looks[style][0] === "glass"
+              ? "/studio/demo/today.webp"
+              : "/landing/" + looks[style][0] + "-today.webp"
+          }
           alt={"Кабинет в стиле «" + looks[style][1] + "»"}
           width="1376"
           height="812"

@@ -16,6 +16,11 @@ export async function post<T = any>(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...fields, action, as }),
     cache: "no-store",
+    // A stalled heartbeat must not leave the camera running indefinitely.
+    signal:
+      action.startsWith("room") && typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(8_000)
+        : undefined,
   }).catch(() => {
     throw new ApiError("Нет связи с сервером. Проверьте подключение.", 0);
   });

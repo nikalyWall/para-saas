@@ -1,8 +1,15 @@
 "use client";
+import GlassButton from "@/components/liquid-glass/glass-button";
+import GlassTabs from "@/components/liquid-glass/glass-tabs";
 import { EmotionCat } from "../app/EmotionCat";
 import { useEffect, useRef, useState } from "react";
 import {
   Layers3,
+  FileArchive,
+  Files,
+  LayoutTemplate,
+  Tablet,
+  Plus,
   Palette,
   Send,
   Globe2,
@@ -24,27 +31,56 @@ import {
   UserRound,
   Menu,
 } from "lucide-react";
-import { type Space, type Theme, publicationError } from "../lib/site";
-import { type Plan, plans, planIds, entitled, rub } from "../lib/plans";
+import {
+  type Space,
+  type Site,
+  type BlockKind,
+  type Issue,
+  publicationError,
+  publicationIssues,
+  homeId,
+  pageView,
+  writePage,
+  block,
+  maxBlocks,
+  lessonLabel,
+} from "../lib/site";
+import { SiteFiles } from "./SiteFiles";
+import { Pages, TemplatePicker } from "./Pages";
+import { BlockLibrary } from "./BlockControls";
+import {
+  type Plan,
+  type Period,
+  type Milestone,
+  type TestPurchase,
+  plans,
+  planIds,
+  entitled,
+  rub,
+  planDate,
+} from "../lib/plans";
 import { message, post } from "../lib/client";
 import { Logo, Sheet, CopyLink, Alert, Field } from "./Basics";
 import { TeacherSite } from "./TeacherSite";
 import { Inspector, type Tab } from "./Inspector";
 import { DocLink } from "./Documents";
-import { RegistrationForm } from "./Register";
+import { Checkout, PlanChoice } from "./Checkout";
+import { defaultApp, type AppRole } from "../lib/app-design";
+import { AppControls, AppPreview } from "./AppBuilder";
 import { useDraft } from "./useDraft";
 import "./builder.css";
 
 type Props = {
-  initial: Space | null;
-  theme: Theme | null;
-  plan: Plan | null;
-  contact: boolean;
-  pilot: boolean;
+  initial: Space;
+  annual: boolean;
+  initialTab?: string;
+  suggested: Plan | null;
 };
 type WindowKind =
-  | "signup"
-  | "pricing"
+  | "files"
+  | "templates"
+  | "insert"
+  | "checkout"
   | "done"
   | "takeDown"
   | "restore"
@@ -54,25 +90,61 @@ type WindowKind =
   | null;
 const panels = [
   ["blocks", "Блоки", Layers3],
+  ["pages", "Страницы", Files],
   ["theme", "Стиль", Palette],
   ["contact", "Запись", Send],
   ["publish", "Сайт", Globe2],
 ] as const;
 
-export function Builder({
-  initial,
-  theme,
-  plan: requested,
-  contact,
-  pilot,
-}: Props) {
-  const ctrl = useDraft(initial, theme, requested);
-  const { model: space, draft: s, plan, change } = ctrl;
+export function Builder({ initial, initialTab, suggested, annual }: Props) {
+  const ctrl = useDraft(initial);
+  const { model: space, draft: s, change } = ctrl;
+  const { pilot } = space;
+  const contact = initialTab === "contact";
+  const [period, setPeriod] = useState<Period>(annual ? "year" : "month");
+  const reached = useRef(new Set<Milestone>());
+  function track(step: Milestone) {
+    if (reached.current.has(step)) return;
+    reached.current.add(step);
+    post("milestone", { step, workspace: space.teacher }).catch(() =>
+      reached.current.delete(step),
+    );
+  }
+  const [pickedPlan, choosePlan] = useState<Plan | null>(suggested);
+  const minimum: Plan = s.app?.enabled
+    ? "full"
+    : s.booking || s.inquiry
+      ? "crm"
+      : "site";
+  const preferred = pickedPlan || space.plan;
+  const plan =
+    planIds.indexOf(preferred) < planIds.indexOf(minimum) ? minimum : preferred;
+  const paid = space.active && space.plan === plan;
+  const [role, setRole] = useState<AppRole>("teacher");
+  const [defaultDesign] = useState(defaultApp);
+  const design = s.app || defaultDesign;
   const [acceptedDraft, allow] = useState<typeof s | null>(null);
-  const [tab, setTab] = useState<Tab>(contact ? "contact" : "blocks");
+  const [tab, setTab] = useState<Tab>(
+    contact
+      ? "contact"
+      : initialTab === "app"
+        ? "app"
+        : initialTab === "publish"
+          ? "publish"
+          : "blocks",
+  );
   const [selected, setSelected] = useState(contact ? "contact" : "hero");
-  const [mobilePanel, setPanel] = useState(contact);
-  const [phone, setPhone] = useState(false),
+  const [mobilePanel, setPanel] = useState(contact || initialTab === "publish");
+  const [pageId, setPageId] = useState(homeId);
+  const page = s.pages?.find((p) => p.id === pageId);
+  const currentPage = page?.id || homeId;
+  const view = pageView(s, page);
+  const [insertAfter, setInsertAfter] = useState("");
+  const [uploads, setUploads] = useState<string[]>([]);
+  const pictures = [...new Set([...uploads, ...(space?.pictures || [])])];
+  const [device, setDevice] = useState<"desktop" | "tablet" | "phone">(
+      "desktop",
+    ),
     [preview, setPreview] = useState(false);
   const [modal, setModal] = useState<WindowKind>(null),
     [busy, setBusy] = useState(false);
@@ -87,7 +159,7 @@ export function Builder({
   const timer = useRef<ReturnType<typeof setTimeout>>(null);
   const promo = space?.slug ? origin + "/t/" + space.slug : "";
   const dirty =
-    space?.published !== ctrl.revision || ctrl.state !== "Сохранено";
+    !paid || space.published !== ctrl.revision || ctrl.state !== "Сохранено";
   function popup(m: WindowKind) {
     if (!busy) {
       warn("");
@@ -122,15 +194,77 @@ export function Builder({
     setPanel(true);
     warn("");
     sidebar.current?.scrollTo(0, 0);
-    if (next === "contact") focus(s.blocks.at(-1)!.id);
-    else if (next === "theme") focus(s.blocks[0].id);
+    if (next === "contact") focus(view.blocks.at(-1)!.id);
+    else if (next === "theme") focus(view.blocks[0].id);
     else if (id) focus(id);
   }
-  function select(id: string) {
-    panel(id === s.blocks.at(-1)!.id ? "contact" : "blocks", id);
+  function select(id: string, inline = false) {
+    const next = id === view.blocks.at(-1)!.id ? "contact" : "blocks";
+    if (inline) {
+      if (selected !== id || tab !== next) sidebar.current?.scrollTo(0, 0);
+      setSelected(id);
+      setTab(next);
+    } else panel(next, id);
+  }
+  function navigate(id: string, edit = false) {
+    setPageId(id);
+    setSelected("");
+    if (!preview) {
+      setTab(edit ? "blocks" : "pages");
+      setPanel(!edit || tab === "pages");
+    }
+    sidebar.current?.scrollTo(0, 0);
+    canvas.current?.scrollTo(0, 0);
+  }
+  function changeView(next: Site, group = "") {
+    change(writePage(s, page, next), group ? currentPage + "-" + group : "");
+  }
+  function writeText(id: string, field: "title" | "text", value: string) {
+    if (view.blocks.find((b) => b.id === id)?.[field] === value) return;
+    const blocks = view.blocks.map((b) =>
+      b.id === id ? { ...b, [field]: value } : b,
+    );
+    changeView({ ...view, blocks }, id + field);
+  }
+  function openLibrary(id = "") {
+    if (view.blocks.length >= maxBlocks) return;
+    setInsertAfter(id);
+    popup("insert");
+  }
+  function insert(kind: BlockKind, copyId?: string) {
+    const blocks = [...view.blocks];
+    const after = blocks.findIndex((b) => b.id === (copyId || insertAfter));
+    if (blocks.length >= maxBlocks || (copyId && after < 0)) return;
+    const id = crypto.randomUUID();
+    const item = copyId ? { ...blocks[after], id } : block(kind, id);
+    if (!copyId && item.kind === "course" && item.course)
+      item.course = { ...item.course, price: s.price, format: s.format };
+    blocks.splice(after < 0 ? blocks.length - 1 : after + 1, 0, item);
+    changeView({ ...view, blocks });
+    popup(null);
+    select(id);
+  }
+  function duplicate(id: string) {
+    const item = view.blocks.find((b) => b.id === id);
+    if (item && !["hero", "lesson", "contact"].includes(item.kind))
+      insert(item.kind, id);
+  }
+  function fix(issue: Issue) {
+    setPageId(issue.pageId);
+    setSelected(issue.blockId || "");
+    setTab(issue.tab);
+    sidebar.current?.scrollTo(0, 0);
+    if (issue.tab === "contact")
+      focus(
+        (s.pages?.find((p) => p.id === issue.pageId)?.blocks || s.blocks).at(
+          -1,
+        )!.id,
+      );
+    else if (issue.blockId) focus(issue.blockId);
+    else canvas.current?.scrollTo(0, 0);
   }
   function move(id: string, by: number) {
-    const blocks = [...s.blocks],
+    const blocks = [...view.blocks],
       i = blocks.findIndex((b) => b.id === id);
     if (
       !by ||
@@ -141,7 +275,7 @@ export function Builder({
     )
       return;
     blocks.splice(i + by, 0, ...blocks.splice(i, 1));
-    change({ ...s, blocks });
+    changeView({ ...view, blocks });
     focus(id);
   }
   async function visit(url: string) {
@@ -153,13 +287,17 @@ export function Builder({
     }
   }
   function pickPlan() {
-    if (space) visit("/account#plans");
-    else popup("pricing");
+    popup(null);
+    openPublish();
   }
-  async function act(action: "publish" | "unpublish" | "restore") {
+  async function act(
+    action: "publish" | "unpublish" | "restore",
+    purchase?: TestPurchase,
+  ) {
     if (busy) return;
-    if (!space) {
-      popup("signup");
+    if (purchase?.result === "declined") track("declined");
+    if (action === "publish" && !paid && !purchase) {
+      popup("checkout");
       return;
     }
     setBusy(true);
@@ -169,7 +307,8 @@ export function Builder({
         const issue = publicationError(s, plan);
         if (issue) throw new Error(issue);
       }
-      await ctrl.commit(action, version, acceptedDraft);
+      await ctrl.commit(action, version, acceptedDraft, purchase);
+      choosePlan(null);
       allow(null);
       if (action === "publish") setModal("done");
       else {
@@ -194,14 +333,14 @@ export function Builder({
           plans[initial.requested].title +
           "» на рассмотрении.",
       );
-    if (contact) focus(s.blocks.at(-1)!.id);
+    if (contact) focus(view.blocks.at(-1)!.id);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
   }, []);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (modal) return;
+      if (modal || busy || document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
         if (preview) setPreview(false);
         else setPanel(false);
@@ -211,11 +350,7 @@ export function Builder({
         e.preventDefault();
         ctrl
           .flush()
-          .then(() =>
-            note(
-              space ? "Черновик сохранён" : "Черновик доступен в этой вкладке",
-            ),
-          )
+          .then(() => note("Черновик сохранён"))
           .catch(() => {});
         return;
       }
@@ -252,20 +387,35 @@ export function Builder({
       clearTimeout(timer);
     };
   }, [space, tab, s.slug]);
-  const issue = publicationError(s, plan);
-  const selectedBlock = s.blocks.find((b) => b.id === selected);
+  const issues = publicationIssues(s, plan);
+  const issue = issues[0]?.message;
+  const selectedBlock = view.blocks.find((b) => b.id === selected);
+  const startPreview = () => {
+    setPanel(false);
+    setPreview(true);
+    canvas.current?.scrollTo(0, 0);
+  };
+  const nudge =
+    !space.active &&
+    !page &&
+    tab === "blocks" &&
+    (!selectedBlock || selectedBlock.kind === "hero") &&
+    (!issue || issues[0]?.tab === "contact");
   const openPublish = () => {
     setPreview(false);
     panel("publish");
   };
   const goCRM = () =>
-    space && entitled(plan, "crm")
+    space.active && entitled(space.plan, "crm")
       ? visit("/cabinet/crm")
-      : !space && entitled(plan, "crm")
-        ? popup("signup")
-        : popup("upgrade");
-  const displaySite = { ...s, booking: entitled(plan, "booking") && s.booking };
-  const auth = () => (space ? visit("/account") : popup("signup"));
+      : popup("upgrade");
+  const auth = () => visit("/account");
+  const isApp = tab === "app";
+  useEffect(() => {
+    if (preview) track("preview");
+    if (tab === "publish") track("pricing");
+    if (modal === "checkout") track("checkout");
+  }, [preview, tab, modal]);
   const central = (
     <div className="ed-tools">
       {!preview && (
@@ -292,33 +442,50 @@ export function Builder({
           </button>
         </div>
       )}
-      <div className="ed-devices">
-        <button
-          className="w-icon"
-          type="button"
-          title="Компьютер"
-          aria-label="Компьютер"
-          aria-pressed={!phone}
-          onClick={() => setPhone(false)}
-        >
-          <Monitor />
-        </button>
-        <button
-          className="w-icon"
-          type="button"
-          title="Телефон"
-          aria-label="Телефон"
-          aria-pressed={phone}
-          onClick={() => setPhone(true)}
-        >
-          <Smartphone />
-        </button>
-      </div>
+      {!isApp && (
+        <div className="ed-devices">
+          <button
+            className="w-icon"
+            type="button"
+            title="Компьютер"
+            aria-label="Компьютер"
+            aria-pressed={device === "desktop"}
+            onClick={() => setDevice("desktop")}
+          >
+            <Monitor />
+          </button>
+          <button
+            type="button"
+            className="w-icon"
+            aria-label="Планшет"
+            title="Планшет"
+            aria-pressed={device === "tablet"}
+            onClick={() => setDevice("tablet")}
+          >
+            <Tablet />
+          </button>
+          <button
+            className="w-icon"
+            type="button"
+            title="Телефон"
+            aria-label="Телефон"
+            aria-pressed={device === "phone"}
+            onClick={() => setDevice("phone")}
+          >
+            <Smartphone />
+          </button>
+        </div>
+      )}
     </div>
   );
   return (
     <div className="work">
-      <div className="ed-shell" data-preview={preview} data-open={mobilePanel}>
+      <div
+        className="ed-shell"
+        inert={busy}
+        data-preview={preview}
+        data-open={mobilePanel}
+      >
         <header className="ed-bar">
           <div className="w-flex ed-brand">
             {preview ? (
@@ -348,27 +515,37 @@ export function Builder({
           </div>
           {central}
           <div className="ed-actions">
+            {!isApp && !preview && (
+              <button
+                type="button"
+                className="w-button quiet ed-show ed-template-btn"
+                aria-label="Шаблоны"
+                title="Шаблоны для репетиторов"
+                onClick={() => popup("templates")}
+              >
+                <LayoutTemplate />
+                <span>Шаблоны</span>
+              </button>
+            )}
             {!preview && (
               <button
                 type="button"
                 className="w-button quiet ed-show"
                 aria-label="Предпросмотр"
-                onClick={() => {
-                  setPreview(true);
-                  setPanel(false);
-                }}
+                onClick={startPreview}
               >
                 <Eye />
                 <span>Просмотр</span>
               </button>
             )}
-            <button
+            <GlassButton
+              material="tinted"
               type="button"
-              className="w-button bright ed-publish"
+              className="w-button bright para-main-action ed-publish"
               onClick={openPublish}
             >
-              {space?.published && !dirty ? "Мой адрес" : "Опубликовать"}
-            </button>
+              {promo && !dirty ? "Мой адрес" : "Опубликовать"}
+            </GlassButton>
             {!preview && (
               <button
                 className="w-icon ed-menu"
@@ -383,19 +560,37 @@ export function Builder({
         </header>
         {!preview && (
           <aside className="ed-inspector">
-            <nav aria-label="Редактор" className="ed-tabs">
-              {panels.map(([key, name, Icon]) => (
-                <button
-                  type="button"
-                  key={key}
-                  aria-pressed={tab === key}
-                  onClick={() => panel(key)}
-                >
-                  <Icon />
-                  {name}
-                </button>
-              ))}
-            </nav>
+            <div className="ed-nav">
+              <GlassTabs<"website" | "app">
+                className="ed-modes glass-segments"
+                aria-label="Конструкторы"
+                value={isApp ? "app" : "website"}
+                options={[
+                  { value: "website", label: "Сайт", icon: <Monitor /> },
+                  { value: "app", label: "Приложение", icon: <Smartphone /> },
+                ]}
+                onValueChange={(mode) =>
+                  mode === "app"
+                    ? panel("app")
+                    : panel("blocks", view.blocks[0].id)
+                }
+              />
+              {!isApp && (
+                <nav aria-label="Редактор" className="ed-tabs">
+                  {panels.map(([key, name, Icon]) => (
+                    <button
+                      type="button"
+                      key={key}
+                      aria-pressed={tab === key}
+                      onClick={() => panel(key)}
+                    >
+                      <Icon />
+                      {name}
+                    </button>
+                  ))}
+                </nav>
+              )}
+            </div>
             <div className="ed-panel-head">
               <span className="w-hint">{ctrl.state}</span>
               <div className="w-flex">
@@ -420,27 +615,90 @@ export function Builder({
                 <button
                   type="button"
                   className="w-link"
-                  onClick={() => setPanel(false)}
+                  onClick={async () => {
+                    try {
+                      await ctrl.flush();
+                      setPanel(false);
+                    } catch {
+                      /* The warning stays visible. */
+                    }
+                  }}
                 >
                   Готово
                 </button>
               </div>
             </div>
             <div className="ed-fields" ref={sidebar}>
+              {(tab === "blocks" || tab === "contact") && (
+                <div className="ed-page-switch">
+                  <button
+                    type="button"
+                    className="w-link"
+                    onClick={() => panel("pages")}
+                  >
+                    <Files />
+                    <span>
+                      {page ? page.title || "Без названия" : "Главная"}
+                      {page && !page.visible ? " · скрыта" : ""}
+                    </span>
+                    <ChevronDown />
+                  </button>
+                  <button
+                    type="button"
+                    className="w-icon"
+                    onClick={() => openLibrary()}
+                    disabled={view.blocks.length >= maxBlocks}
+                    aria-label="Открыть библиотеку блоков"
+                    title="Добавить блок"
+                  >
+                    <Plus />
+                  </button>
+                </div>
+              )}
+              {nudge && (
+                <button
+                  type="button"
+                  className="ed-next"
+                  onClick={() => (issue ? panel("contact") : startPreview())}
+                >
+                  <span aria-hidden="true">{issue ? "2/3" : "3/3"}</span>
+                  {issue ? "Настроить запись" : "Проверить макет сайта"}
+                  <ChevronRight />
+                </button>
+              )}
               {!modal && error && <Alert error={error} />}
-              {tab !== "publish" ? (
-                <Inspector
-                  key={tab}
+              {tab === "app" ? (
+                <AppControls
+                  value={design}
+                  role={role}
+                  setRole={setRole}
+                  update={(app, key) => change({ ...s, app }, key)}
+                />
+              ) : tab === "pages" ? (
+                <Pages
+                  key={currentPage}
+                  page={page}
                   site={s}
+                  navigate={navigate}
+                  change={change}
+                  openTemplates={() => popup("templates")}
+                />
+              ) : tab !== "publish" ? (
+                <Inspector
+                  key={tab + currentPage}
+                  site={tab === "theme" ? s : view}
+                  secondary={!!page}
+                  defaultLabel={lessonLabel(s)}
+                  insert={() => openLibrary()}
+                  duplicate={duplicate}
+                  pictures={pictures}
+                  uploaded={(pic) => setUploads((prev) => [pic, ...prev])}
+                  chooseTemplate={() => popup("templates")}
                   selected={selected}
                   select={select}
                   tab={tab}
-                  change={change}
+                  change={tab === "theme" ? change : changeView}
                   move={move}
-                  plan={plan}
-                  signed={!!space}
-                  register={() => popup("signup")}
-                  upgrade={pickPlan}
                 />
               ) : (
                 <div className="w-stack">
@@ -496,32 +754,96 @@ export function Builder({
                       компьютере.
                     </p>
                   )}
-                  {issue && (
-                    <div className="ed-issue">
-                      <p>{issue}</p>
-                      {!issue.includes("адрес") && (
-                        <button
-                          type="button"
-                          className="w-link"
-                          onClick={() => {
-                            if (/запис|Telegram|ВКонтакте|MAX/.test(issue))
-                              panel("contact");
-                            else if (/обложке|имя на/.test(issue))
-                              select(s.blocks[0].id);
-                            else if (/цену/.test(issue))
-                              select(
-                                s.blocks.find((b) => b.kind === "lesson")?.id ||
-                                  "",
-                              );
-                            else panel("blocks");
-                          }}
-                        >
-                          Исправить <ChevronRight />
-                        </button>
+                  <div className="ed-section">
+                    <h3>
+                      Страницы на сайте ·{" "}
+                      {1 + (s.pages || []).filter((p) => p.visible).length}
+                    </h3>
+                    <div className="ed-review-pages">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigate(homeId);
+                          setPanel(false);
+                          setPreview(true);
+                        }}
+                      >
+                        <Eye />
+                        Главная
+                      </button>
+                      {s.pages?.map((p) =>
+                        p.visible ? (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              navigate(p.id);
+                              setPanel(false);
+                              setPreview(true);
+                            }}
+                          >
+                            <Eye />
+                            {p.title || "Без названия"}
+                          </button>
+                        ) : (
+                          <span className="w-hint" key={p.id}>
+                            {p.title} · скрыта
+                          </span>
+                        ),
                       )}
                     </div>
+                  </div>
+                  {issues.length > 0 && (
+                    <div className="ed-section">
+                      <h3>Перед публикацией · {issues.length}</h3>
+                      {issues.map((problem, i) => (
+                        <div className="ed-issue" key={i}>
+                          <p>{problem.message}</p>
+                          {problem.tab !== "publish" && (
+                            <button
+                              type="button"
+                              className="w-link"
+                              onClick={() => fix(problem)}
+                            >
+                              Исправить <ChevronRight />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   )}
-                  {space && dirty && !issue && (
+                  {!space.active && space.paidUntil && (
+                    <p className="w-hint">
+                      Период публикации закончился. Ваши страницы и настройки
+                      сохранены.
+                    </p>
+                  )}
+                  <PlanChoice
+                    rate={s.price}
+                    minutes={s.minutes}
+                    period={period}
+                    setPeriod={setPeriod}
+                    selected={plan}
+                    minimum={minimum}
+                    choose={(next) => {
+                      choosePlan(next);
+                      allow(null);
+                    }}
+                  />
+                  {paid && space.paidUntil ? (
+                    <p className="w-hint">
+                      Тестовый тариф действует до{" "}
+                      {planDate(space.paidUntil, space.zone)}. Повторная
+                      публикация включена.
+                    </p>
+                  ) : (
+                    <p className="w-hint">
+                      {pilot
+                        ? "Тестовая оплата без банковской карты."
+                        : "В этом окружении тестовая оплата недоступна."}
+                    </p>
+                  )}
+                  {dirty && !issue && (
                     <label className="w-check doc-publish">
                       <input
                         type="checkbox"
@@ -535,46 +857,44 @@ export function Builder({
                         <DocLink id="publication">
                           согласие на распространение моих данных
                         </DocLink>{" "}
-                        на этой странице
+                        на всех открытых страницах сайта
                       </span>
                     </label>
                   )}
-                  <button
+                  <GlassButton
                     type="button"
-                    className="w-button bright"
+                    material="tinted"
+                    className="w-button bright para-main-action"
                     disabled={
                       busy ||
-                      (!!space &&
-                        (!dirty ||
-                          !!issue ||
-                          acceptedDraft !== s ||
-                          check === "Этот адрес уже занят"))
+                      !dirty ||
+                      !!issue ||
+                      acceptedDraft !== s ||
+                      check === "Этот адрес уже занят" ||
+                      (!paid && !pilot)
                     }
                     onClick={() => act("publish")}
                   >
                     {busy
                       ? "Сохраняем…"
-                      : !space
-                        ? "Создать аккаунт"
-                        : !dirty
-                          ? "Опубликовано"
+                      : !dirty
+                        ? "Опубликовано"
+                        : !paid
+                          ? "К тестовой оплате"
                           : promo
                             ? "Обновить сайт"
                             : "Опубликовать сайт"}
                     <ArrowUpRight />
+                  </GlassButton>
+                  <button
+                    type="button"
+                    className="w-link"
+                    onClick={() => popup("files")}
+                  >
+                    <FileArchive />
+                    Экспорт и импорт
                   </button>
-                  {!space && (
-                    <>
-                      <p className="w-hint">
-                        Сохраните черновик в аккаунте. После этого вы сможете
-                        опубликовать сайт.
-                      </p>
-                      <a className="w-link" href="/login">
-                        У меня уже есть аккаунт
-                      </a>
-                    </>
-                  )}
-                  {!!space?.releases.length && (
+                  {!!space.releases.length && (
                     <div className="ed-history">
                       <h3>
                         <History /> Версии сайта
@@ -592,6 +912,7 @@ export function Builder({
                             {row.title}
                             <small>
                               {new Date(row.created).toLocaleString("ru-RU", {
+                                timeZone: space.zone,
                                 dateStyle: "short",
                                 timeStyle: "short",
                               })}
@@ -607,7 +928,16 @@ export function Builder({
             </div>
             <div className="ed-foot">
               <button onClick={pickPlan} type="button">
-                {plans[plan].title} <span>{rub(plans[plan].monthly)}/мес.</span>
+                {space.active ? (
+                  <>
+                    {plans[space.plan].title}{" "}
+                    <span>{rub(plans[space.plan].monthly)}/мес.</span>
+                  </>
+                ) : (
+                  <>
+                    Бесплатный макет <span>Тарифы</span>
+                  </>
+                )}
               </button>
               <button
                 type="button"
@@ -631,25 +961,81 @@ export function Builder({
           </aside>
         )}
         <main className="ed-stage" ref={canvas}>
-          <div className="ed-canvas" data-phone={phone}>
-            <TeacherSite
-              site={displaySite}
-              mode={preview ? "preview" : "edit"}
-              selected={selectedBlock?.id}
-              onSelect={preview ? undefined : select}
-              onMove={move}
-            />
+          <div
+            className="ed-canvas"
+            data-app={isApp}
+            data-phone={!isApp && device === "phone"}
+            data-device={isApp ? "app" : device}
+          >
+            {isApp ? (
+              <AppPreview
+                design={design}
+                role={role}
+                setRole={setRole}
+                subject={s.subject}
+                teacher={s.name}
+                preview={preview}
+              />
+            ) : (
+              <TeacherSite
+                key={currentPage + String(preview)}
+                site={s}
+                pageId={currentPage}
+                full={entitled(plan, "lessons")}
+                onNavigate={(id) => navigate(id, true)}
+                onText={writeText}
+                onInsert={openLibrary}
+                onDuplicate={duplicate}
+                mode={preview ? "preview" : "edit"}
+                selected={selectedBlock?.id}
+                onSelect={preview ? undefined : select}
+                onMove={move}
+              />
+            )}
           </div>
         </main>
         {!preview && (
-          <div className="ed-mobile-tabs">
-            {panels.slice(0, 3).map(([key, name, Icon]) => (
-              <button key={key} type="button" onClick={() => panel(key)}>
-                <Icon />
-                {name}
-              </button>
-            ))}
-            <button type="button" onClick={() => setPreview(true)}>
+          <div className="ed-mobile-tabs" data-app={isApp}>
+            {isApp ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("blocks");
+                    setPanel(false);
+                    setSelected(view.blocks[0].id);
+                  }}
+                >
+                  <Monitor />
+                  Сайт
+                </button>
+                <button type="button" onClick={() => setPanel(true)}>
+                  <Palette />
+                  Настроить
+                </button>
+              </>
+            ) : (
+              <>
+                {panels.slice(0, 4).map(([key, name, Icon]) => (
+                  <button key={key} type="button" onClick={() => panel(key)}>
+                    <Icon />
+                    {name}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab("app");
+                    setPanel(false);
+                    canvas.current?.scrollTo(0, 0);
+                  }}
+                >
+                  <Smartphone />
+                  PWA
+                </button>
+              </>
+            )}
+            <button type="button" onClick={startPreview}>
               <Eye />
               Просмотр
             </button>
@@ -689,9 +1075,12 @@ export function Builder({
           close={() => popup(null)}
           title={
             {
-              signup: "Сохранить сайт",
+              files: "Экспорт и импорт",
+              templates: "Шаблоны для репетиторов",
+              insert: "Добавить блок",
+              checkout: "Тестовая оплата",
               done: "Сайт опубликован",
-              pricing: "Выберите тариф",
+
               upgrade: "Кабинет репетитора",
               restore: "Вернуть версию в черновик?",
               takeDown: "Снять сайт с публикации?",
@@ -700,54 +1089,52 @@ export function Builder({
             }[modal]
           }
         >
-          <Alert error={error} />
-          {modal === "signup" && (
-            <RegistrationForm
+          {modal !== "checkout" && <Alert error={error} />}
+          {modal === "checkout" && (
+            <Checkout
+              period={period}
               plan={plan}
-              choose={ctrl.planChange}
-              pilot={pilot}
-              embedded
-              draft={s}
+              current={space.active ? space.plan : undefined}
               busy={busy}
-              setBusy={setBusy}
-              complete={async () => {
-                await ctrl.refresh();
-                setModal(null);
-                note("Аккаунт создан. Черновик сохранён.");
+              error={error}
+              back={() => popup(null)}
+              publish={"/t/" + s.slug}
+              submit={(purchase) => act("publish", purchase)}
+            />
+          )}
+          {modal === "files" && (
+            <SiteFiles
+              site={s}
+              active={space.active}
+              pictures={pictures}
+              loading={setBusy}
+              busy={busy}
+              replace={(next) => {
+                change(next);
+                navigate(homeId, true);
+                popup(null);
+                note("Черновик загружен. Правку можно отменить.");
               }}
             />
           )}
-          {modal === "pricing" && (
-            <>
-              <p>
-                {pilot
-                  ? "В пилоте все тарифы можно попробовать без оплаты."
-                  : "Подключение тарифа с CRM по заявке."}
-              </p>
-              <div className="ed-plans">
-                {planIds.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    aria-pressed={plan === p}
-                    onClick={() => {
-                      ctrl.planChange(p);
-                      popup(null);
-                      note("Выбран тариф «" + plans[p].title + "»");
-                    }}
-                  >
-                    <span>
-                      {plans[p].title} {plan === p && <Check />}
-                      <b>{rub(plans[p].monthly)}/мес.</b>
-                    </span>
-                    <small>{plans[p].includes.join(" · ")}</small>
-                  </button>
-                ))}
-              </div>
-              <a className="w-link" href="/pricing">
-                Сравнить возможности <ChevronRight />
-              </a>
-            </>
+          {modal === "insert" && (
+            <BlockLibrary blocks={view.blocks} insert={(k) => insert(k)} />
+          )}
+          {modal === "templates" && (
+            <TemplatePicker
+              site={s}
+              apply={(next) => {
+                change(next);
+                setPageId(homeId);
+                setTab("blocks");
+                setSelected(next.blocks[0].id);
+                setPanel(false);
+                popup(null);
+                sidebar.current?.scrollTo(0, 0);
+                canvas.current?.scrollTo(0, 0);
+                note("Шаблон применён. Правку можно отменить.");
+              }}
+            />
           )}
           {modal === "done" && (
             <>
@@ -761,6 +1148,17 @@ export function Builder({
                       : "Отправьте эту ссылку тем, кто хочет записаться на занятие."}
                 </p>
               </div>
+              {space.paidUntil && (
+                <p className="w-hint">
+                  Тестовый тариф «{plans[space.plan].title}» до{" "}
+                  {planDate(space.paidUntil, space.zone)}. Списаний нет.
+                </p>
+              )}
+              {s.app?.enabled && (
+                <a className="w-button" href="/cabinet/crm?app=home">
+                  Открыть моё приложение <Smartphone />
+                </a>
+              )}
               <CopyLink url={promo} />
               <a
                 className="w-button bright"
@@ -844,6 +1242,11 @@ export function Builder({
           )}
           {modal === "menu" && (
             <div className="ed-list">
+              <button type="button" onClick={() => popup("templates")}>
+                <LayoutTemplate />
+                Шаблоны для репетиторов
+                <ChevronRight />
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -854,6 +1257,11 @@ export function Builder({
                 <Globe2 />
                 Адрес и публикация <ChevronRight />
               </button>
+              <button type="button" onClick={() => popup("files")}>
+                <FileArchive />
+                Экспорт и импорт
+                <ChevronRight />
+              </button>
               {promo && (
                 <a target="_blank" rel="noreferrer" href={promo}>
                   <ExternalLink />
@@ -863,7 +1271,11 @@ export function Builder({
               <button type="button" onClick={goCRM}>
                 <CalendarDays />
                 Кабинет репетитора{" "}
-                {entitled(plan, "crm") ? <ChevronRight /> : <LockKeyhole />}
+                {space.active && entitled(space.plan, "crm") ? (
+                  <ChevronRight />
+                ) : (
+                  <LockKeyhole />
+                )}
               </button>
               <button type="button" onClick={pickPlan}>
                 <Layers3 />
@@ -871,15 +1283,8 @@ export function Builder({
               </button>
               <button type="button" onClick={auth}>
                 <UserRound />
-                {space ? "Аккаунт" : "Создать аккаунт"} <ChevronRight />
+                Аккаунт <ChevronRight />
               </button>
-              {!space && (
-                <a href="/login">
-                  <UserRound />
-                  Войти
-                  <ChevronRight />
-                </a>
-              )}
               <a href="/" target="_blank" rel="noreferrer">
                 <ArrowUpRight />
                 Открыть «Пару»

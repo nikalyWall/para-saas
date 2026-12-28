@@ -10,7 +10,15 @@ const hashpath = ".local/build.stamp";
 const stop = process.argv.includes("--stop");
 const launch = process.argv.includes("--open");
 const fingerprint = () => {
-  const list = ["app", "ui", "practice", "lib", "database"]
+  const list = [
+    "app",
+    "ui",
+    "practice",
+    "lib",
+    "database",
+    "components",
+    "public/studio",
+  ]
     .flatMap((folder) =>
       fs
         .readdirSync(folder, { recursive: true })
@@ -18,6 +26,8 @@ const fingerprint = () => {
     )
     .concat([
       "next.config.mjs",
+      "postcss.config.mjs",
+      "components.json",
       "scripts/offline.ts",
       "package.json",
       "package-lock.json",
@@ -93,7 +103,10 @@ if (stop) {
   console.log("Конструктор остановлен. Сайты и черновики сохранены.");
   process.exit(0);
 }
-if (!fs.existsSync("node_modules/next/dist/bin/next"))
+const needed = ["next", "@ui-sdk/react", "@tailwindcss/postcss", "fflate"];
+if (
+  needed.some((pkg) => !fs.existsSync("node_modules/" + pkg + "/package.json"))
+)
   run("npm", "ci", "--no-audit", "--no-fund");
 run(process.execPath, "scripts/local.mjs");
 if (fs.existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -148,7 +161,7 @@ if (!running)
   );
 console.log("Конструктор " + url + "/studio");
 console.log("Тарифы " + url + "/pricing");
-console.log("Лендинг и выбор тарифа " + url + "/");
+console.log("Главная и регистрация " + url + "/");
 if (launch && process.platform === "darwin")
   run(
     "/usr/bin/open",

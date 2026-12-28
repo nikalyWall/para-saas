@@ -28,6 +28,12 @@ export const botReady = () =>
     env.BOT_WEBHOOK_SECRET &&
     env.SITE_URL?.startsWith("https://")
   );
+// Public routes must agree about publication expiry, even without a background worker.
+export const paidSql =
+  "coalesce(w.paid_plan=w.plan and w.paid_until>now(),false)";
+export const activePlanSql = pilotMode
+  ? "case when " + paidSql + " then w.plan else 'site' end"
+  : "w.plan";
 const g = globalThis as typeof globalThis & { paraStudioPool?: Pool };
 export const pool = (g.paraStudioPool ??= new Pool({
   connectionString: env.PARA_DATABASE_URL,
@@ -59,6 +65,15 @@ export function same(a?: string | null, b?: string) {
     !!b &&
     timingSafeEqual(Buffer.from(digest(a)), Buffer.from(digest(b)))
   );
+}
+export function recordId(id: unknown) {
+  ok(
+    typeof id === "string" &&
+      /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id),
+    "Проверьте ссылку",
+    400,
+  );
+  return id;
 }
 export function str(v: unknown, max = 120, optional = false) {
   ok(
@@ -147,7 +162,9 @@ export async function expire(d: DB, teacher: string) {
 }
 export async function lockWorkspace(d: DB, teacher: string) {
   const row = await d.one(
-    "select plan from workspaces where teacher=$1 for update",
+    "select " +
+      activePlanSql +
+      " plan from workspaces w where teacher=$1 for update",
     [teacher],
   );
   ok(row);
@@ -156,7 +173,9 @@ export async function lockWorkspace(d: DB, teacher: string) {
 }
 export async function fullPerson(d: DB, id: string) {
   const row = await d.one(
-    "select w.teacher,w.plan from workspaces w where w.teacher=$1 or w.teacher=(select teacher from roster where student=$1) for update of w",
+    "select w.teacher," +
+      activePlanSql +
+      " plan from workspaces w where w.teacher=$1 or w.teacher=(select teacher from roster where student=$1) for update of w",
     [id],
   );
   ok(row?.plan === "full", "Кабинет доступен на тарифе «Вся Пара»", 403);

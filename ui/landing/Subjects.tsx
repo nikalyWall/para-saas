@@ -23,13 +23,19 @@ const subjects: [typeof Calculator, string][] = [
   [Landmark, "История"],
   [Dna, "Биология"],
 ];
-export default function Subjects() {
+export default function Subjects({ signed }: { signed: boolean }) {
   const [slots, update] = useState([0, 1, 2, 3, 4, 5, 6]);
   useEffect(() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let i = 0;
     const timer = setInterval(() => {
-      if (document.hidden || reduce.matches || scrollY > 430) return;
+      if (
+        document.hidden ||
+        reduce.matches ||
+        scrollY > 430 ||
+        document.querySelector(".para-subjects:is(:hover,:focus-within)")
+      )
+        return;
       const count = innerWidth <= 950 ? 3 : 7;
       const step = i++;
       update((prev) => {
@@ -49,8 +55,17 @@ export default function Subjects() {
         const [Icon, text] = subjects[n];
         return (
           <span key={n}>
-            <Icon />
-            {text}
+            <a
+              href={
+                signed
+                  ? "/studio"
+                  : "/register?subject=" + encodeURIComponent(text)
+              }
+              title={"Создать сайт · " + text}
+            >
+              <Icon />
+              {text}
+            </a>
           </span>
         );
       })}

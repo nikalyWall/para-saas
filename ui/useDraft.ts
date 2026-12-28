@@ -2,27 +2,13 @@
 import { useState, useEffect, useRef } from "react";
 import { legalEdition } from "../lib/legal";
 import { post, message, ApiError } from "../lib/client";
-import {
-  type Site,
-  type Space,
-  type Theme,
-  makeSite,
-  withTemplate,
-} from "../lib/site";
-import type { Plan } from "../lib/plans";
+import type { Site, Space } from "../lib/site";
+import type { TestPurchase } from "../lib/plans";
 
-import { guestKey, readGuest, forgetGuest } from "./guest";
-export function useDraft(
-  initial: Space | null,
-  theme: Theme | null,
-  requested: Plan | null,
-) {
-  const [model, setModel] = useState<Space | null>(initial);
-  const [draft, setDraft] = useState<Site>(
-    initial?.draft || makeSite("", "Математика", theme || "glass"),
-  );
-  const [plan, setPlan] = useState<Plan>(initial?.plan || requested || "site");
-  const [state, status] = useState(initial ? "Сохранено" : "Гостевой режим");
+export function useDraft(initial: Space) {
+  const [model, setModel] = useState(initial);
+  const [draft, setDraft] = useState(initial.draft);
+  const [state, status] = useState("Сохранено");
   const [error, warn] = useState(""),
     [conflict, setConflict] = useState(false);
   const [, tick] = useState(0);
@@ -30,52 +16,20 @@ export function useDraft(
     future = useRef<Site[]>([]);
   const current = useRef(draft),
     saved = useRef(draft),
-    revision = useRef(initial?.revision || 0),
+    revision = useRef(initial.revision),
     space = useRef(initial);
   const saving = useRef<Promise<void> | null>(null);
   const lastEdit = useRef({ key: "", at: 0 });
   const paused = useRef(false);
-  const choice = useRef(plan);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    if (!initial) {
-      const old = readGuest();
-      if (old) {
-        current.current = saved.current = theme
-          ? withTemplate(old.site, theme)
-          : old.site;
-        setDraft(current.current);
-        choice.current = requested || old.plan;
-        setPlan(choice.current);
-        status("В этой вкладке");
-      }
-    }
-    setReady(true);
-  }, []);
-  function storeLocal() {
-    if (space.current) return;
-    try {
-      sessionStorage.setItem(
-        guestKey,
-        JSON.stringify({ site: current.current, plan: choice.current }),
-      );
-      status("В этой вкладке");
-    } catch {
-      status("Без сохранения");
-    }
-    saved.current = current.current;
-  }
-  function planChange(next: Plan) {
-    choice.current = next;
-    setPlan(next);
-    storeLocal();
-  }
   function replace(s: Site) {
     current.current = s;
     setDraft(s);
-    if (space.current) {
-      if (!paused.current) status("Изменения…");
-    } else storeLocal();
+    if (!paused.current) {
+      if (saved.current === s && !saving.current) {
+        status("Сохранено");
+        warn("");
+      } else status("Изменения…");
+    }
   }
   function change(next: Site, group = "") {
     if (
@@ -99,10 +53,6 @@ export function useDraft(
     replace(prev);
   }
   function flush(): Promise<void> {
-    if (!space.current) {
-      storeLocal();
-      return Promise.resolve();
-    }
     if (paused.current)
       return Promise.reject(
         new Error("Загрузите новую версию перед сохранением"),
@@ -113,7 +63,7 @@ export function useDraft(
         const candidate = current.current;
         status("Сохраняем…");
         const res = await post("save", {
-          workspace: space.current!.teacher,
+          workspace: space.current.teacher,
           draft: candidate,
           revision: revision.current,
         });
@@ -140,15 +90,15 @@ export function useDraft(
     return saving.current;
   }
   useEffect(() => {
-    if (!ready || !space.current || current.current === saved.current) return;
+    if (current.current === saved.current) return;
     const timer = setTimeout(() => {
       flush().catch(() => {});
     }, 500);
     return () => clearTimeout(timer);
-  }, [draft, ready]);
+  }, [draft]);
   useEffect(() => {
     const guard = (e: BeforeUnloadEvent) => {
-      if (space.current && current.current !== saved.current) {
+      if (current.current !== saved.current) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -174,8 +124,7 @@ export function useDraft(
     saved.current = w.draft;
     revision.current = w.revision;
     space.current = w;
-    choice.current = w.plan;
-    setPlan(w.plan);
+    lastEdit.current.key = "";
     if (!keep) {
       history.current = [];
       future.current = [];
@@ -186,19 +135,21 @@ export function useDraft(
     warn("");
     setConflict(false);
     paused.current = false;
-    forgetGuest();
   }
   async function commit(
     action: string,
     version?: number,
     acceptedDraft?: Site | null,
+    purchase?: TestPurchase,
   ) {
     await flush();
     if (action === "publish" && acceptedDraft !== current.current)
       throw new Error(
         "Проверьте обновлённый черновик и подтвердите публикацию.",
       );
-    const w = await post<Space>(action, {
+    const w = await post<Space>(purchase ? "checkout" : action, {
+      ...purchase,
+      previous: space.current.plan,
       workspace: space.current?.teacher,
       revision: revision.current,
       version,
@@ -217,8 +168,7 @@ export function useDraft(
     model,
     draft,
     change,
-    plan,
-    planChange,
+
     undo,
     canUndo: !!history.current.length,
     canRedo: !!future.current.length,
@@ -229,6 +179,5 @@ export function useDraft(
     refresh,
     revision: revision.current,
     commit,
-    ready,
   };
 }

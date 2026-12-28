@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { maxDraftBytes } from "../../lib/site";
 import { env } from "../../lib/db";
 import { json, failure, readJSON, sameSite, setCookie } from "../../lib/http";
 import { ownerCookie, familyCookie } from "../../lib/account";
@@ -9,7 +10,7 @@ export async function POST(req: NextRequest) {
   try {
     sameSite(req);
     const { body, cookie } = await invoke("action", {
-      x: await readJSON(req),
+      x: await readJSON(req, maxDraftBytes + 8192),
       ownerKey: req.cookies.get(ownerCookie)?.value || "",
       familyKey: req.cookies.get(familyCookie)?.value || "",
       ip:

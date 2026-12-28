@@ -1,0 +1,646 @@
+.para-landing#start {
+  --dim: #c7cddd;
+  --fg: #f7f9ff;
+  --quiet: #b4bfd8;
+  --edge: #e1eaff23;
+  background: #080b13;
+  overflow-x: clip;
+}
+.para-landing#start > .hero-and-navigation-root {
+  /* Keep the fixed navigation above all sibling sections when scrolled. */
+  isolation: auto;
+  z-index: auto;
+}
+.para-landing .hero-and-navigation-root::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0 0 -190px;
+  z-index: -1;
+  background:
+    url(/studio/refraction.svg) top center/100% 100% no-repeat,
+    radial-gradient(65% 125% at -15% 15%, #2765bda3, transparent 71%),
+    radial-gradient(58% 125% at 109% 35%, #6551bd9c, transparent 68%),
+    radial-gradient(53% 100% at 55% -23%, #24407380, transparent 76%),
+    #080c18;
+  mask-image: linear-gradient(black 66%, transparent);
+}
+.para-landing .hero-and-navigation-root header {
+  top: calc(12px + env(safe-area-inset-top));
+  width: min(1440px, calc(100% - 44px));
+  margin-inline: auto;
+  border-radius: 60px;
+  background:
+    linear-gradient(125deg, #c1dfff19, transparent 48%, #ddceff12), #101626c7;
+  border: 1px solid #dfe8ff2b;
+  box-shadow:
+    0 12px 44px #01061942,
+    inset 0 1px 0 #ffffff18;
+  backdrop-filter: blur(26px) saturate(148%);
+  padding: 0;
+}
+.para-landing .hero-and-navigation-root .para-nav {
+  height: 62px;
+  padding: 0 13px 0 24px;
+}
+.para-landing .para-nav .para-pop {
+  background: linear-gradient(120deg, #1d273e, #111729);
+  box-shadow:
+    0 16px 38px #0006,
+    inset 0 1px 0 #ffffff15;
+  border-radius: 20px;
+}
+.para-landing .para-nav .para-access a.para-create {
+  background: #e9f1ff;
+  box-shadow:
+    inset 0 1px #fff,
+    0 4px 14px #2c4f9e38;
+  height: 38px;
+  min-height: 38px;
+  padding: 6px 19px;
+  color: #11213e !important;
+  font-size: 14px;
+  font-weight: 625;
+  border: 0;
+  border-radius: 40px;
+  line-height: 1.2;
+  white-space: nowrap;
+  gap: 7px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.para-landing .para-hero {
+  padding-top: clamp(145px, 12vw, 198px);
+}
+.para-landing .para-hero h1 {
+  font-size: clamp(48px, 5.75vw, 94px);
+  font-weight: 550;
+  letter-spacing: -0.054em;
+  text-shadow: 0 8px 44px #95b0fc1a;
+  line-height: 1.06;
+}
+.para-landing .para-hero p {
+  color: #d9e3fa;
+  font-size: clamp(17px, 1.42vw, 22px);
+  max-width: 680px;
+  margin: auto;
+  line-height: 1.47;
+}
+.para-landing .para-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  margin: 32px auto 15px;
+}
+.para-landing a.para-free,
+.para-landing a.para-sample[data-glass-host],
+.para-landing button.para-action[data-glass-host] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.012em;
+  font-size: 16px;
+  text-decoration: none;
+  padding: 13px 23px;
+  border: 1px solid #d2e0ff4d;
+  border-radius: 40px;
+  box-shadow:
+    inset 0 1px 1px #ffffff42,
+    0 8px 32px #1945a73b;
+  background: #235dd8;
+  color: #fff;
+}
+.para-landing .para-start a.para-sample[data-glass-host] {
+  color: #fff;
+  background: #b9ceff16;
+  box-shadow: inset 0 1px 0 #ffffff23;
+  min-width: 176px;
+}
+.para-landing .para-free svg {
+  height: 19px;
+  width: 19px;
+}
+.para-landing .para-terms {
+  font-size: 13px;
+  color: #c1cde3;
+  letter-spacing: 0.002em;
+}
+.para-landing .para-subjects {
+  position: relative;
+  z-index: 1;
+  align-items: center;
+  padding: clamp(40px, 5vw, 86px) 25px 42px;
+  gap: 9px;
+  max-width: 1452px;
+}
+.para-landing .para-subjects span {
+  height: auto;
+}
+.para-landing .para-subjects a {
+  display: flex;
+  flex-direction: inherit;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  color: #e1e7fa;
+  font-size: clamp(14px, 1.12vw, 18px);
+  letter-spacing: -0.025em;
+  font-weight: 520;
+  border-radius: 45px;
+  padding: 8px 10px;
+}
+.para-landing .para-subjects a:hover,
+.para-landing .para-subjects a:focus-visible {
+  background: #ffffff16;
+  box-shadow: inset 0 1px 0 #ffffff30;
+  color: #fff;
+}
+.para-landing .para-subjects svg,
+.para-landing .para-features svg {
+  color: #bdd8ff;
+}
+.para-landing .para-teacher {
+  padding-top: clamp(55px, 5vw, 90px);
+  background: linear-gradient(#0d1424, #0a0c12 50%, #060609);
+  box-shadow: inset 0 1px #dce5ff13;
+}
+.para-landing .para-teacher p {
+  max-width: 470px;
+}
+.para-landing .para-features div {
+  gap: 7px;
+}
+.para-landing button.para-action[data-glass-host] {
+  min-height: 42px;
+  font-size: 15px;
+  margin-top: 18px;
+  padding: 11px 22px;
+}
+.para-landing .para-family button.para-action[data-glass-host] {
+  background: #e5f1ff;
+  color: #0c1a32;
+}
+.para-landing .para-family {
+  background:
+    radial-gradient(60% 90% at 85% 50%, #2d275449, transparent), #101525;
+}
+.para-landing .para-switch,
+.para-landing .para-swatches,
+.para-landing .para-looks-link {
+  border-radius: 48px;
+  box-shadow:
+    inset 0 1px 0 #ffffff30,
+    0 6px 25px #0002;
+  backdrop-filter: blur(20px) saturate(150%);
+}
+.para-landing .para-switch,
+.para-landing .para-swatches {
+  background: #93adff16;
+}
+.para-landing .para-themes {
+  background: radial-gradient(50% 70% at 8% 30%, #14213e, transparent), #090b13;
+}
+.para-landing .site-showcase {
+  max-width: 1360px;
+  margin: auto;
+  padding: 100px 52px 114px;
+  display: grid;
+  grid-template-columns: 0.92fr 1.28fr;
+  gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+  scroll-margin-top: 65px;
+}
+.para-landing .site-showcase,
+.para-landing .site-showcase * {
+  box-sizing: border-box;
+}
+.site-showcase .example-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: #a6cfff;
+  font-weight: 550;
+}
+.site-showcase .example-kicker svg {
+  width: 18px;
+}
+.site-showcase h2 {
+  color: #f3f5ff;
+  font-size: clamp(36px, 3.8vw, 60px);
+  font-weight: 540;
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+  margin: 16px 0 24px;
+}
+.site-showcase p {
+  font-size: 17px;
+  color: #c1c9dd;
+  line-height: 1.55;
+  margin: 0;
+  text-wrap: pretty;
+}
+.site-showcase .example-text ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  margin: 25px 0 31px;
+}
+.site-showcase li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #eef2ff;
+  font-size: 16px;
+}
+.site-showcase li svg {
+  color: #94c5ff;
+  width: 18px;
+}
+.example-all {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+.example-window {
+  background: linear-gradient(165deg, #b2d8ff29, #7268d715), #131925;
+  border: 1px solid #e0eaff33;
+  border-radius: 28px;
+  box-shadow:
+    inset 0 1px 1px #ffffff42,
+    0 30px 95px #38469f37;
+  width: 100%;
+  padding: 0 10px 10px;
+}
+.example-bar {
+  height: 45px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #cbd6e8;
+  font-size: 12px;
+}
+.example-bar i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c9d6ff66;
+}
+.example-bar span {
+  margin: auto;
+  transform: translateX(-18px);
+}
+.example-page {
+  background: linear-gradient(135deg, #141c2e 35%, #32447d);
+  border-radius: 18px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.25fr 1fr;
+  padding: 6%;
+  gap: 15px;
+  min-height: clamp(310px, 27vw, 400px);
+}
+[data-preset="languages"] .example-page {
+  background: #fbf6ed;
+  color: #26251d;
+}
+[data-preset="creative"] .example-page {
+  background: #f0e2d3;
+  color: #452e24;
+}
+.example-page .example-content small {
+  font-size: 12px;
+}
+.example-page h3 {
+  font-size: clamp(22px, 2.4vw, 36px);
+  line-height: 1.06;
+  letter-spacing: -0.042em;
+  margin: 15px 0;
+  font-weight: 600;
+  text-wrap: balance;
+}
+[data-preset="languages"] .example-page h3,
+[data-preset="creative"] .example-page h3 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.example-page .example-content p {
+  font-size: clamp(13px, 1vw, 16px);
+  color: inherit;
+  line-height: 1.55;
+  opacity: 0.86;
+}
+.example-art {
+  position: relative;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  min-width: 0;
+}
+.example-art img {
+  width: 100%;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+  border-radius: 120px 120px 20px 20px;
+}
+.example-art .emotion-cat {
+  width: 100%;
+}
+.para-landing .example-all .glass-segments {
+  background: #c9d4ff14;
+  border: 1px solid #ffffff27;
+  box-shadow: inset 0 1px #ffffff25;
+  border-radius: 36px;
+  max-width: 100%;
+}
+.example-all .glass-segments button {
+  background: transparent;
+  color: #fff;
+  text-align: center;
+  padding: 9px 18px;
+  font-size: 15px;
+}
+.para-landing#start > main :is(section, .p-pricing) {
+  scroll-margin-top: calc(87px + env(safe-area-inset-top));
+}
+.para-landing .para-nav .para-pop:not([hidden]) {
+  max-height: calc(
+    100dvh - 94px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+}
+.para-landing .footer-root {
+  background: #060911;
+}
+@media (min-width: 951px) and (max-width: 1130px) {
+  .para-landing .hero-and-navigation-root header {
+    width: calc(100% - 20px);
+  }
+  .para-landing .hero-and-navigation-root .para-nav {
+    padding-inline: 16px 9px;
+    gap: 6px;
+    grid-template-columns: 92px 1fr max-content;
+  }
+  .para-landing .para-nav .para-access a.para-create {
+    font-size: 13px;
+    padding: 6px 14px;
+  }
+}
+@media (max-width: 950px) {
+  .para-landing .hero-and-navigation-root header {
+    width: calc(100% - 24px);
+    top: 10px;
+  }
+  .para-landing .hero-and-navigation-root .para-nav {
+    height: 56px;
+    padding-inline: 18px 8px;
+  }
+  .para-landing .para-hero h1 {
+    font-size: clamp(45px, 7vw, 72px);
+    max-width: 90%;
+  }
+  .para-landing .para-hero p {
+    max-width: 530px;
+  }
+  .para-landing .para-subjects {
+    max-width: 630px;
+    padding: 30px 16px 36px;
+  }
+  .para-landing .para-subjects a {
+    font-size: 16px;
+  }
+  .para-landing .site-showcase {
+    grid-template-columns: 1fr;
+    padding: 75px 32px;
+    max-width: 720px;
+  }
+  .site-showcase .example-text {
+    text-align: center;
+  }
+  .site-showcase .example-kicker,
+  .site-showcase .example-text li {
+    justify-content: center;
+  }
+  .site-showcase h2 {
+    margin-bottom: 16px;
+  }
+  .site-showcase .example-page h3 {
+    font-size: 28px;
+  }
+}
+@media (max-width: 600px) {
+  .para-landing .hero-and-navigation-root::before {
+    background-size:
+      140% 100%,
+      auto,
+      auto,
+      auto;
+    inset: 0 0 -100px;
+  }
+  .para-landing .para-hero {
+    padding: 130px 18px 0;
+  }
+  .para-landing .para-hero h1 {
+    max-width: 388px;
+    font-size: clamp(42px, 11.8vw, 64px);
+    line-height: 1.02;
+  }
+  .para-landing .para-hero p {
+    max-width: 370px;
+    font-size: 16px;
+    text-wrap: balance;
+  }
+  .para-landing .para-start {
+    gap: 10px;
+    margin-top: 24px;
+  }
+  .para-landing .para-start a[data-glass-host] {
+    max-width: 335px;
+    width: 100%;
+    min-height: 48px;
+  }
+  .para-landing .para-terms {
+    font-size: 12px;
+    line-height: 1.5;
+    text-wrap: balance;
+    max-width: 264px;
+    margin: auto;
+  }
+  .para-landing .para-subjects {
+    padding: 24px 6px 30px;
+    gap: 4px;
+  }
+  .para-landing .para-subjects a {
+    font-size: 13px;
+    letter-spacing: 0;
+    padding: 7px;
+    gap: 6px;
+  }
+  .para-landing .para-nav .para-access a.para-create {
+    font-size: 13px;
+    min-height: 36px;
+    padding: 6px 13px;
+  }
+  .para-landing .site-showcase {
+    padding: 54px 18px;
+    gap: 32px;
+  }
+  .site-showcase h2 {
+    font-size: 35px;
+  }
+  .site-showcase .example-content p {
+    font-size: 12px;
+  }
+  .site-showcase .example-page h3 {
+    font-size: 23px;
+  }
+  .site-showcase .example-page {
+    display: flex;
+    flex-direction: column-reverse;
+    min-height: 385px;
+    justify-content: center;
+    padding: 20px;
+  }
+  .site-showcase .example-art {
+    width: 100%;
+    height: 150px;
+  }
+  .site-showcase .example-art img {
+    height: 100%;
+    aspect-ratio: unset;
+    max-height: 150px;
+    border-radius: 16px;
+  }
+  .site-showcase .example-art .emotion-cat {
+    width: 152px;
+  }
+  .site-showcase .example-text li {
+    font-size: 14px;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .site-showcase .example-all button {
+    padding-inline: 11px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 406px) {
+  .para-landing .hero-and-navigation-root header {
+    width: calc(100% - 14px);
+    top: 7px;
+  }
+  .para-landing .hero-and-navigation-root .para-nav {
+    padding-inline: 12px 5px;
+  }
+  .para-landing .para-nav .para-access a.para-create {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .para-landing .para-nav .para-brand {
+    font-size: 19px;
+  }
+}
+@media (max-width: 600px) {
+  .para-landing .para-terms span {
+    display: block;
+    font-size: 0;
+    line-height: 0;
+  }
+}
+
+.para-landing .teacher-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.para-landing .teacher-actions .para-action[data-glass-host] {
+  margin-top: 0;
+}
+.para-landing .teacher-actions .para-film-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 20px;
+  letter-spacing: -0.02em;
+  color: white;
+  background: #ffffff14;
+  border: 1px solid #ffffff27;
+  border-radius: 32px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.para-landing .para-film-start svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 600px) {
+  .para-landing .teacher-actions {
+    gap: 8px;
+  }
+  .para-landing .teacher-actions button[data-glass-host] {
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+}
+
+.para-landing .para-dialog[open] {
+  background: #0d1424;
+  border-color: #cfe2ff30;
+  box-shadow:
+    0 12px 64px #010615ba,
+    inset 0 1px 1px #e6efff30;
+}
+.para-landing .para-dialog[open] > div {
+  background: linear-gradient(118deg, #263a5f94, #2e2c5098);
+  color: #e6eeff;
+}
+.para-landing .para-lesson {
+  background:
+    radial-gradient(48% 110% at 73% 80%, #372c63a1, transparent),
+    linear-gradient(126deg, #1d3056, #141e36 44%, #101728);
+  box-shadow:
+    inset 0 0 0 1px var(--para-line),
+    inset 0 1px 0 #e8f4ff24,
+    var(--para-shadow);
+  border-radius: 28px;
+}
+.para-landing .para-lesson .para-example strong {
+  color: #c1ddff;
+}
+.para-landing .para-lesson button.para-action[data-glass-host],
+.para-landing .para-themes button.para-action[data-glass-host] {
+  min-height: 40px;
+  padding: 7px 18px;
+}
+.para-landing .para-lesson button.para-action[data-glass-host] {
+  margin-top: 40px;
+}
+.para-landing .para-themes button.para-action[data-glass-host] {
+  margin-top: 16px;
+}
+@media (max-width: 950px) {
+  .para-landing .para-lesson button.para-action[data-glass-host] {
+    margin-top: 24px;
+  }
+  .para-landing .para-lesson button.para-action[data-glass-host],
+  .para-landing .para-themes button.para-action[data-glass-host] {
+    min-height: 44px;
+  }
+}

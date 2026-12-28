@@ -1,4 +1,4 @@
-import { DB, ok } from "./db";
+import { DB, ok, activePlanSql } from "./db";
 import { person, slots } from "./schedule";
 import { Person, cost, money, local } from "./shared";
 import { btn, notice, quiet } from "./notices";
@@ -91,7 +91,9 @@ export async function windowPrice(d: DB, t: Person, student: string) {
 }
 export async function scanWindows(d: DB) {
   const teachers = await d.rows(
-    "select w.teacher from workspaces w where w.plan='full' and exists(select 1 from window_alerts a where a.teacher=w.teacher) for update of w skip locked",
+    "select w.teacher from workspaces w where " +
+      activePlanSql +
+      "='full' and exists(select 1 from window_alerts a where a.teacher=w.teacher) for update of w skip locked",
   );
   for (const { teacher } of teachers) {
     const t = await person(d, teacher),

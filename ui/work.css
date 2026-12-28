@@ -397,3 +397,69 @@
     transform: none;
   }
 }
+
+@scope (.work) to (.teacher-page) {
+  .pay-demo,
+  .pay-bill > div,
+  .pay-bill li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pay-demo {
+    color: #adebc6;
+    background: #173026;
+    padding: 14px;
+    border: 1px solid #335242;
+    border-radius: 13px;
+    font-size: 14px;
+  }
+  .pay-demo svg,
+  .pay-bill li svg {
+    flex: none;
+  }
+  .pay-bill {
+    display: grid;
+    gap: 10px;
+    padding: 22px;
+    border-radius: 18px;
+    background: var(--top);
+  }
+  .pay-bill small {
+    color: var(--dim);
+  }
+  .pay-bill h3,
+  .pay-bill strong {
+    font-size: 23px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+  .pay-bill ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 9px;
+    margin: 6px 0 12px;
+    color: var(--dim);
+    font-size: 14px;
+  }
+  .pay-bill li svg {
+    color: var(--blue);
+    width: 15px;
+    height: 15px;
+  }
+  .pay-bill > div {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    border-top: 1px solid var(--edge);
+    padding-top: 16px;
+  }
+  .checkout summary {
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .checkout details[open] summary {
+    margin-bottom: 14px;
+  }
+}

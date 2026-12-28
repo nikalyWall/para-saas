@@ -1,7 +1,10 @@
 "use client";
+import GlassButton from "@/components/liquid-glass/glass-button";
 import { useState, useEffect, useRef } from "react";
 import {
   Search,
+  Smartphone,
+  Video,
   Settings,
   Plus,
   PanelTop,
@@ -16,10 +19,18 @@ import { useScheduleSelection } from "../app/Schedule";
 import { Finder, SearchKeys, useFinderShortcut } from "../app/Finder";
 import { Logo, Nav, StudioDay, type Look } from "../practice/Studio";
 import { post, message, ApiError } from "../lib/client";
-import { type State, local } from "../lib/shared";
+import { type State, shortDate, local } from "../lib/shared";
+import { InquiryInbox, type InquiryRow } from "./InquiryInbox";
+import { StudyPanel, StudyTabs } from "./Study";
+import type { Study } from "../lib/study-model";
+import { roomLink } from "../lib/classroom-model";
+import { appUrl, type AppView } from "../lib/app-design";
 import { RegisterApp } from "./Install";
 import { FamilyDialog, SettingsView } from "./CRMSettings";
 export type Dashboard = State & {
+  app?: AppView | null;
+  study: Study;
+  inquiries: InquiryRow[];
   grants: {
     student: string;
     role: "student" | "parent";
@@ -35,6 +46,9 @@ const screens = {
   ledger: "Табель",
   settings: "Настройки",
   chats: "Сообщения",
+  classroom: "Мой класс",
+  homework: "Мой класс",
+  materials: "Мой класс",
 };
 export const looks = {
   glass: "Стекло",
@@ -56,8 +70,9 @@ export function CRM({ initial }: { initial: Dashboard }) {
     working = useRef(false),
     heading = useRef<HTMLHeadingElement>(null);
   const calendar = useScheduleSelection();
-  const full = s.plan === "full";
   const user = s.me.id;
+  const toReview = s.study.tasks.filter((t) => t.status === "submitted").length;
+  const pending = s.inquiries.filter((q) => q.status === "new").length;
   function toast(text: string) {
     notice(text);
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -68,7 +83,7 @@ export function CRM({ initial }: { initial: Dashboard }) {
     dialog({ type, id });
   }
   function go(name: string, day = "") {
-    if (!Object.hasOwn(screens, name) || (!full && name === "chats")) return;
+    if (!Object.hasOwn(screens, name)) return;
     if (name === "week") calendar.openDay(day);
     show("");
     open(name as keyof typeof screens);
@@ -141,8 +156,7 @@ export function CRM({ initial }: { initial: Dashboard }) {
     } catch {}
     function sync() {
       const name = location.hash.slice(1) || "today";
-      if (Object.hasOwn(screens, name) && (name !== "chats" || full))
-        open(name as keyof typeof screens);
+      if (Object.hasOwn(screens, name)) open(name as keyof typeof screens);
       dialog({ type: "", id: "" });
     }
     sync();
@@ -187,10 +201,15 @@ export function CRM({ initial }: { initial: Dashboard }) {
   }
   const links = (
     <div className="crm-links">
+      {s.app && (
+        <a aria-label="Приложение" title={s.app.name} href={appUrl(s.app)}>
+          <Smartphone />
+        </a>
+      )}
       <a aria-label="Мой сайт" title="Мой сайт" href="/studio">
         <PanelTop />
       </a>
-      {full && (
+      {
         <button
           aria-label="Сообщения"
           title="Сообщения"
@@ -198,7 +217,7 @@ export function CRM({ initial }: { initial: Dashboard }) {
         >
           <MessageCircle />
         </button>
-      )}
+      }
       <button
         aria-label="Настройки"
         title="Настройки"
@@ -210,7 +229,7 @@ export function CRM({ initial }: { initial: Dashboard }) {
   );
   return (
     <App.Provider value={{ s, run, show, go, page, busy, error, toast, load }}>
-      <RegisterApp role="crm" enabled={full} />
+      <RegisterApp role="crm" enabled={!!s.app} />
       <div className="try-app crm-live">
         <a className="studio-skip" href="#studio-main">
           К содержанию
@@ -218,7 +237,7 @@ export function CRM({ initial }: { initial: Dashboard }) {
         <div className="studio-frame" data-teacher="true">
           <div className="studio-rail">
             <Logo />
-            <Nav teacher />
+            <Nav teacher extra={pending} learning />
             <div className="rail-foot">
               {links}
               <a
@@ -253,7 +272,7 @@ export function CRM({ initial }: { initial: Dashboard }) {
                     {day.toFormat("cccc, d MMMM")}
                   </span>
                   <span className="day-short">
-                    {day.toFormat("ccc, d MMM")}
+                    {shortDate(day, "ccc, d MMM")}
                   </span>{" "}
                   <i />{" "}
                   <span>
@@ -266,10 +285,16 @@ export function CRM({ initial }: { initial: Dashboard }) {
                 </h1>
               </div>
               {["today", "week", "students", "ledger"].includes(page) && (
-                <button type="button" className="primary" onClick={primary}>
-                  <Plus />
+                <GlassButton
+                  material="tinted"
+                  type="button"
+                  className="primary"
+                  onClick={primary}
+                  icon={<Plus />}
+                  iconPosition="start"
+                >
                   {!s.cards.length ? "Добавить ученика" : action}
-                </button>
+                </GlassButton>
               )}
             </header>
             {error && !modal.type && (
@@ -286,20 +311,132 @@ export function CRM({ initial }: { initial: Dashboard }) {
                 </button>
               </div>
             )}
+            {page === "today" && toReview > 0 && (
+              <button
+                type="button"
+                className="crm-inquiry-notice"
+                onClick={() => go("homework")}
+              >
+                <ArrowUpRight />
+                Работы на проверку · {toReview}
+              </button>
+            )}
+            {page === "today" && pending > 0 && (
+              <button
+                type="button"
+                className="crm-inquiry-notice"
+                onClick={() => go("requests")}
+              >
+                <MessageCircle />
+                Заявки без выбора времени · {pending}
+                <ArrowUpRight />
+              </button>
+            )}
             {page === "today" ? (
               <StudioDay look={look} />
             ) : page === "week" ? (
-              <Schedule calendar={calendar} />
+              <div className="try-work">
+                <Schedule calendar={calendar} />
+              </div>
             ) : page === "students" ? (
-              <Roster />
+              <div className="try-work">
+                <Roster />
+              </div>
             ) : page === "requests" ? (
-              <Requests />
+              <div className="stack try-work">
+                <InquiryInbox rows={s.inquiries} />
+                {(!s.inquiries.length || s.lessons.some((l) => l.source)) && (
+                  <Requests />
+                )}
+              </div>
             ) : page === "ledger" ? (
-              <Ledger />
+              <div className="try-work">
+                <Ledger />
+              </div>
+            ) : page === "classroom" ||
+              page === "homework" ||
+              page === "materials" ? (
+              <div className="stack">
+                <StudyTabs tab={page} change={go} teacher />
+                {page !== "classroom" ? (
+                  <StudyPanel
+                    role="teacher"
+                    students={s.cards}
+                    workspace={user}
+                    zone={s.zone}
+                    lessons={s.lessons}
+                    study={s.study}
+                    tab={page}
+                    refresh={load}
+                  />
+                ) : (
+                  <div className="panel stack">
+                    <div className="spread">
+                      <h2>Онлайн-уроки</h2>
+                      <GlassButton
+                        material="tinted"
+                        className="primary"
+                        onClick={primary}
+                        icon={<Plus />}
+                        iconPosition="start"
+                      >
+                        {s.cards.length ? "Добавить урок" : "Добавить ученика"}
+                      </GlassButton>
+                    </div>
+                    {!s.lessons.some(
+                      (l) => l.meeting === "online" && l.status === "planned",
+                    ) && (
+                      <p>
+                        Запланируйте онлайн-урок и отправьте ученику приглашение
+                        из его карточки. Здесь появится вход в класс с доской.
+                      </p>
+                    )}
+                    {s.lessons
+                      .filter(
+                        (l) => l.meeting === "online" && l.status === "planned",
+                      )
+                      .sort((a, b) => a.begins.localeCompare(b.begins))
+                      .map((l) => (
+                        <div className="crm-online" key={l.id}>
+                          <button
+                            type="button"
+                            className="text"
+                            onClick={() => show("lesson", l.id)}
+                          >
+                            {l.sname} · {l.subject}
+                          </button>
+                          <small>
+                            {shortDate(
+                              local(l.begins, s.zone),
+                              "ccc, d MMMM · HH:mm",
+                            )}
+                          </small>
+                          <GlassButton
+                            material="tinted"
+                            asChild
+                            icon={<Video />}
+                            iconPosition="start"
+                          >
+                            <a
+                              href={roomLink(l.id)}
+                              className="primary classroom-link"
+                            >
+                              Перейти в класс
+                            </a>
+                          </GlassButton>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
             ) : page === "settings" ? (
-              <SettingsView look={look} choose={choose} />
+              <div className="try-work">
+                <SettingsView look={look} choose={choose} />
+              </div>
             ) : (
-              <Chats data={s} />
+              <div className="try-work">
+                <Chats data={s} />
+              </div>
             )}
             <footer className="studio-foot">
               <a href="/studio">
@@ -321,7 +458,7 @@ export function CRM({ initial }: { initial: Dashboard }) {
         </div>
         {modal.type === "finder" ? (
           <Finder />
-        ) : modal.type === "family" && full ? (
+        ) : modal.type === "family" ? (
           <FamilyDialog data={s} student={modal.id} />
         ) : modal.type ? (
           <Modal key={modal.type + modal.id} {...modal} />

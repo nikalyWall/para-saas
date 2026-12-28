@@ -10,8 +10,8 @@ import {
   changePassword,
   emailAddress,
 } from "./account";
-import { space, addressAvailable, edit } from "./workspace";
-import { switchPlan } from "./billing";
+import { space, addressAvailable, edit, milestone } from "./workspace";
+import { switchPlan, testCheckout } from "./billing";
 import {
   family,
   familyView,
@@ -20,6 +20,10 @@ import {
   accessDuration,
   crmAction,
 } from "./families";
+import { studyAction } from "./learning";
+import { studyAccess } from "./study-access";
+import { classroom } from "./classroom";
+import { sendInquiry } from "./inquiries";
 import { booking, receipt } from "./bookings";
 
 type ActionInput = {
@@ -92,6 +96,10 @@ export async function actionRequest({
     const raw = await tx((d) => exchange(d, x.token));
     return setCookie(json({ ok: true }), familyCookie, raw, accessDuration);
   }
+  if (action === "inquiry") {
+    await tx((d) => d.throttle("inquiry:" + ip, 30));
+    return json(await tx((d) => sendInquiry(d, x)));
+  }
   if (["availability", "book", "receipt"].includes(action)) {
     await tx((d) =>
       d.throttle("booking:" + ip + ":" + action, action === "book" ? 36 : 400),
@@ -100,6 +108,20 @@ export async function actionRequest({
       await tx((d) => (action === "receipt" ? receipt(d, x) : booking(d, x))),
     );
   }
+  if (action.startsWith("room") || action.startsWith("study"))
+    return json(
+      await tx(async (d) => {
+        const actor = await studyAccess(
+          d,
+          { ownerKey, familyKey },
+          x.as,
+          x.workspace,
+        );
+        return action.startsWith("room")
+          ? classroom(d, actor, x)
+          : studyAction(d, actor, x);
+      }),
+    );
   if (x.as === "family")
     return json(
       await tx(async (d) => {
@@ -126,10 +148,25 @@ export async function actionRequest({
         );
       const plan = await lockWorkspace(d, id);
       switch (action) {
+        case "milestone":
+          ok(
+            x.workspace === id &&
+              ["preview", "pricing", "checkout", "declined"].includes(x.step),
+            "Выберите шаг конструктора",
+            400,
+          );
+          return milestone(d, id, x.step);
         case "space":
           return space(d, id);
         case "slug":
           return addressAvailable(d, id, str(x.slug, 40));
+        case "checkout":
+        case "changeTestPlan": {
+          const created = await testCheckout(d, id, x);
+          if (created && action === "checkout")
+            return edit(d, id, { ...x, action: "publish" });
+          return space(d, id);
+        }
         case "save":
         case "publish":
         case "restore":

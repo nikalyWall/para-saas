@@ -24,6 +24,15 @@ async function run() {
           await d.rows("delete from tokens where until_ts<=now()");
           await d.rows("delete from access_keys where expires<=now()");
           await d.rows(
+            "delete from room_seats where seen_at<now()-interval '45 seconds'",
+          );
+          await d.rows(
+            "delete from room_signals where created_at<now()-interval '1 minute'",
+          );
+          await d.rows(
+            "delete from study_photos where not linked and created_at<now()-interval '1 day'",
+          );
+          await d.rows(
             "delete from limits where created_at<now()-interval '1 day'",
           );
           await d.rows(

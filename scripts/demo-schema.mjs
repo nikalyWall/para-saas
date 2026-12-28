@@ -2,7 +2,16 @@
 // migration runner provides the transaction. It must fail on a name collision.
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-const files = ["001_crm.sql", "002_studio.sql", "003_demo_confirmations.sql"];
+const files = [
+  "001_crm.sql",
+  "002_studio.sql",
+  "003_demo_confirmations.sql",
+  "004_site_inquiries.sql",
+  "005_demo_checkout.sql",
+  "006_periods_and_funnel.sql",
+  "007_classroom.sql",
+  "008_learning.sql",
+];
 console.log(`
 create schema para_studio;
 revoke all on schema para_studio from public, anon, authenticated, service_role;

@@ -1,5 +1,6 @@
 "use client";
 
+import GlassButton from "@/components/liquid-glass/glass-button";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { LessonVideo } from "../../ui/landing/LessonVideo";
 
@@ -61,7 +62,8 @@ export function Chapters() {
         )}
         <div className="caption">
           <div className="time">1 мин 55 с · Full HD</div>
-          <button
+          <GlassButton
+            material="tinted"
             id="cc"
             aria-pressed={subtitles}
             type="button"
@@ -72,7 +74,7 @@ export function Chapters() {
             }}
           >
             Субтитры
-          </button>
+          </GlassButton>
         </div>
       </section>
       <nav className="rail" aria-label="Главы фильма">

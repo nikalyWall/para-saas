@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { currentPlan } from "../../lib/server";
+import { currentAccess } from "../../lib/server";
 import { isPlan, planDestination } from "../../lib/plans";
 import { SignIn } from "../../ui/SignIn";
 export const metadata = { title: "Вход" };
@@ -8,12 +8,17 @@ export default async function Login({
 }: {
   searchParams: Promise<{ to?: string; plan?: string | string[] }>;
 }) {
-  const [{ to, plan }, active] = await Promise.all([
+  const [{ to, plan }, access] = await Promise.all([
     searchParams,
-    currentPlan(),
+    currentAccess(),
   ]);
   const target =
     to === "crm" ? "/cabinet/crm" : to === "account" ? "/account" : "/studio";
-  if (active) redirect(isPlan(plan) ? planDestination(plan, active) : target);
+  if (access)
+    redirect(
+      isPlan(plan)
+        ? planDestination(plan, access.active ? access.plan : undefined, true)
+        : target,
+    );
   return <SignIn target={isPlan(plan) ? planDestination(plan) : target} />;
 }

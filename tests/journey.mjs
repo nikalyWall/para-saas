@@ -59,13 +59,8 @@ try {
     .locator("header")
     .getByRole("link", { name: "Создать сайт", exact: true })
     .click();
-  await p.waitForURL("**/#pricing");
-  await p.locator(".p-choose").nth(1).click();
-  await p.waitForURL("**/register?plan=crm");
-  assert.equal(
-    await p.getByLabel("Тариф", { exact: true }).inputValue(),
-    "crm",
-  );
+  await p.waitForURL("**/register");
+  assert.equal(await p.getByLabel("Тариф", { exact: true }).count(), 0);
   await field("Ваше имя", "Анна Соколова");
   await field("Электронная почта", mail);
   await field("Пароль", password);
@@ -78,7 +73,8 @@ try {
     await p.getByLabel("Ваше имя", { exact: true }).inputValue(),
     "Анна Соколова",
   );
-  assert.equal((await api(p, "space")).plan, "crm");
+  assert.equal((await api(p, "space")).active, false);
+  await api(p, "dashboard", {}, "owner", 403);
   const gallery = p.locator(".ed-grid-art");
   for (const [label, mood] of [
     ["Котёнок", "curious"],
@@ -110,7 +106,9 @@ try {
   await field("Адрес сайта", tag);
   await p.getByText("Адрес доступен", { exact: true }).waitFor();
   await p.locator("input[name=distribute]").check();
-  await click("Опубликовать сайт");
+  await click("К тестовой оплате");
+  await p.getByText("Сайт и CRM", { exact: true }).last().waitFor();
+  await click("Оплатить и опубликовать");
   await p.getByText("Сайт опубликован", { exact: true }).waitFor();
   await shot(p, "published");
   await click("Закрыть");
@@ -181,8 +179,14 @@ try {
   );
   await p.goto("/account");
   await p.locator(".p-choose").last().click();
-  await click("Подключить без оплаты");
+  await click("Оплатить тестово");
   await p.getByText("Тариф «Вся Пара» подключён. Списаний нет.").waitFor();
+  await p.goto("/studio?tab=app");
+  await p.getByRole("switch", { name: "Включить в публикацию" }).click();
+  await click("Опубликовать");
+  await p.locator("input[name=distribute]").check();
+  await click("Обновить сайт");
+  await p.getByText("Сайт опубликован", { exact: true }).waitFor();
   await p.goto("/cabinet/crm#chats");
   await p.locator(".crm-chat-item").first().click();
   await click("Пригласить ученика");
@@ -247,7 +251,11 @@ try {
     key: crypto.randomUUID(),
   });
   const after = await api(child, "portal", {}, "family");
-  assert.equal(after.payments[0].amount, 150000);
+  assert.equal((await api(p, "dashboard")).payments[0].amount, 150000);
+  for (const view of [after, await api(parent, "portal", {}, "family")]) {
+    assert.ok(!("payments" in view) && !("amount" in view));
+    assert.ok(view.lessons.every((l) => !("cost" in l) && !("rate" in l)));
+  }
   assert.equal(after.lessons[0].reply, "yes");
   console.log(
     "Ученик и родитель видят задание и чат, личные заметки скрыты. Оплата учтена вручную",
@@ -264,7 +272,11 @@ try {
       base + "/cabinet/" + role + "/manifest.webmanifest",
     );
     assert.equal(response.status(), 200);
-    assert.equal((await response.json()).start_url, "/cabinet/" + role);
+    assert.ok(
+      (await response.json()).start_url.startsWith(
+        "/cabinet/" + role + "?app=",
+      ),
+    );
     assert.deepEqual(await page.evaluate(() => caches.keys()), []);
   }
   await child.context().setOffline(true);

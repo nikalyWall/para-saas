@@ -25,6 +25,7 @@ import { familyDiary } from "../lib/diary";
 import { Modal } from "../app/forms";
 import { Requests, Roster, Ledger, Schedule, LessonRow } from "../app/views";
 import {
+  shortDate,
   local,
   money,
   duration,
@@ -220,7 +221,7 @@ function Family({ s }: { s: State }) {
   const last = history.find((l) => l.status === "done");
   const current = next[0];
   const stamp = (date: string) =>
-    local(date, s.zone).toFormat("ccc, d MMMM в HH:mm");
+    shortDate(local(date, s.zone), "ccc, d MMMM в HH:mm");
   return (
     <section className="try-family">
       <div className="stack">
@@ -518,7 +519,7 @@ export default function Practice({
     {
       name: "Внесите оплату",
       detail:
-        "Внесите оплату или аванс за занятия Максима. Реальных списаний нет.",
+        "Отметьте полученную оплату или аванс за занятия Максима. Эту запись видит только репетитор.",
       done: t.payments.some((p) => p.student === "p0"),
       act: () => show("pay", "p0"),
     },

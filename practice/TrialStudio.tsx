@@ -1,4 +1,5 @@
 "use client";
+import GlassButton from "@/components/liquid-glass/glass-button";
 import { useState, type ReactNode, type RefObject } from "react";
 import {
   ArrowRight,
@@ -15,7 +16,7 @@ import {
 import { Avatar, useApp } from "../app/common";
 import { SearchKeys, useFinderShortcut } from "../app/Finder";
 import { EmotionCat } from "../app/EmotionCat";
-import { local, type State } from "../lib/shared";
+import { shortDate, local, type State } from "../lib/shared";
 import { Logo, Nav, StudioDay, type Look } from "./Studio";
 export type StudioProps = {
   teacher: State;
@@ -270,7 +271,7 @@ export function Studio(props: StudioProps) {
               <small>
                 <span className="day-full">{day.toFormat("cccc, d MMMM")}</span>
                 <span className="day-short">
-                  {day.toFormat("ccc, d MMM")}
+                  {shortDate(day, "ccc, d MMM")}
                 </span>{" "}
                 <i /> <span>{day.toFormat("HH:mm")} МСК</span>
               </small>
@@ -284,16 +285,29 @@ export function Studio(props: StudioProps) {
                   : props.title}
               </h1>
             </div>
-            {page !== "family" && page !== "requests" && (
-              <button
-                type="button"
-                className="primary"
-                onClick={props.onPrimary}
-              >
-                <Plus />
-                {action}
-              </button>
-            )}
+            {page !== "family" &&
+              page !== "requests" &&
+              (look === "glass" ? (
+                <GlassButton
+                  type="button"
+                  className="primary"
+                  material="tinted"
+                  onClick={props.onPrimary}
+                  icon={<Plus />}
+                  iconPosition="start"
+                >
+                  {action}
+                </GlassButton>
+              ) : (
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={props.onPrimary}
+                >
+                  <Plus />
+                  {action}
+                </button>
+              ))}
           </header>
           {!teacher && (
             <div className="studio-person">

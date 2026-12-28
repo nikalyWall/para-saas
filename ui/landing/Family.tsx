@@ -1,4 +1,6 @@
 import type { FamilyRole, OpenDemo } from "./types";
+import GlassTabs from "@/components/liquid-glass/glass-tabs";
+import GlassButton from "@/components/liquid-glass/glass-button";
 import { useRef, useEffect, useState } from "react";
 import {
   NotebookPen,
@@ -40,11 +42,15 @@ export default function Family({
       <p>
         {student
           ? "Ученик видит ближайший урок и домашнее задание. Если планы изменились, можно предложить другое время."
-          : "Родитель может проверить посещаемость, узнать время следующего урока и посмотреть задание."}
+          : "Родитель может наблюдать за онлайн-уроком, посмотреть работы ребёнка и комментарии репетитора."}
       </p>
-      <button className="para-action" onClick={() => open(role)}>
+      <GlassButton
+        material="tinted"
+        className="para-action"
+        onClick={() => open(role)}
+      >
         {student ? "Открыть кабинет ученика" : "Открыть кабинет родителя"}
-      </button>
+      </GlassButton>
       <Features
         items={[
           [CalendarCheck2, "Ближайший урок", "Дата и время"],
@@ -57,27 +63,16 @@ export default function Family({
           ],
         ]}
       />
-      <div
-        className="para-switch"
-        data-family={!student}
-        role="group"
+      <GlassTabs<FamilyRole>
+        className="para-switch glass-segments"
         aria-label="Чей кабинет показать"
-      >
-        {(
-          [
-            ["student", "Ученик"],
-            ["family", "Родитель"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            aria-pressed={role === value}
-            onClick={() => setRole(value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+        options={[
+          { value: "student", label: "Ученик" },
+          { value: "family", label: "Родитель" },
+        ]}
+        value={role}
+        onValueChange={setRole}
+      />
       <button
         className="para-devices"
         onClick={() => open(role)}
@@ -92,7 +87,7 @@ export default function Family({
           width={2064}
           height={1218}
           loading="lazy"
-          src={"/landing/glass-" + role + (done ? "-done" : "") + ".webp"}
+          src={"/studio/demo/" + role + (done ? "-done" : "") + ".webp"}
           alt={student ? "Мои занятия" : "Посещаемость Максима"}
         />
         <img
@@ -100,9 +95,7 @@ export default function Family({
           width={780}
           height={1688}
           loading="lazy"
-          src={
-            "/landing/glass-" + role + (done ? "-done" : "") + "-mobile.webp"
-          }
+          src={"/studio/demo/" + role + (done ? "-done" : "") + "-mobile.webp"}
           alt="Кабинет на телефоне"
         />
       </button>

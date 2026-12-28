@@ -13,6 +13,7 @@ const sources = [
   "practice/practice.css",
   "practice/studio.css",
   "practice/glass.css",
+  "practice/optics.css",
 ];
 
 export async function GET() {

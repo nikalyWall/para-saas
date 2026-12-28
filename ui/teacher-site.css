@@ -19,9 +19,13 @@
   text-wrap: pretty;
   isolation: isolate;
 }
-.teacher-page[data-theme="glass"] {
+.teacher-page[data-dark="true"] {
   color-scheme: dark;
-  --wash: #20232a;
+}
+.teacher-page[data-font="mono"] {
+  --heading: "Courier New", monospace;
+  --weight: 600;
+  --kern: -0.07em;
 }
 .teacher-page[data-font="book"] {
   --heading: Georgia, "Times New Roman", serif;
@@ -75,11 +79,11 @@
 }
 .teacher-page :is(h1, .t-copy > strong) {
   display: block;
-  font-size: clamp(40px, 6.7cqi, 96px);
+  font-size: calc(clamp(40px, 6.45cqi, 96px) * var(--scale));
   max-width: 18ch;
 }
 .teacher-page :is(h2, blockquote, .t-fee strong) {
-  font-size: clamp(32px, 4.25cqi, 60px);
+  font-size: calc(clamp(30px, 4.25cqi, 60px) * var(--scale));
 }
 .teacher-page svg:not(:where(.emotion-cat > svg)) {
   width: 1.2em;
@@ -140,7 +144,7 @@
 }
 .teacher-page .t-navigation {
   gap: 2.4cqi;
-  white-space: nowrap;
+  white-space: normal;
 }
 .teacher-page .t-navigation a {
   gap: 2px;
@@ -187,7 +191,9 @@
   border: 0;
   font-size: clamp(14px, 1.5cqi, 18px);
   padding: 0.9em 1.45em;
-  border-radius: 100px;
+  border-radius: var(--corner);
+  max-width: 100%;
+  overflow-wrap: anywhere;
   min-height: 44px;
   line-height: 1.4;
   background: var(--highlight);
@@ -330,7 +336,7 @@
 .teacher-page .t-bottom img {
   width: 18px;
 }
-.teacher-page[data-theme="glass"] .t-bottom img {
+.teacher-page[data-dark="true"] .t-bottom img {
   filter: brightness(0) invert(1);
 }
 .teacher-page .t-book-sample {
@@ -392,8 +398,11 @@
   outline-color: #6498e8;
 }
 @container sheet (max-width: 690px) {
-  .teacher-page .t-navigation button {
+  .teacher-page .t-top .t-navigation {
     display: none;
+  }
+  .teacher-page .t-top .t-menu {
+    display: block;
   }
   .teacher-page .t-hero,
   .teacher-page .t-two,
@@ -405,7 +414,7 @@
     gap: 16px;
   }
   .teacher-page h1 {
-    font-size: clamp(39px, 10cqi, 60px);
+    font-size: calc(clamp(33px, 10cqi, 60px) * var(--scale));
   }
   .teacher-page .t-copy p {
     max-width: 56ch;
@@ -428,4 +437,514 @@
   .teacher-page .t-subject {
     gap: 0.5em;
   }
+}
+
+/* The same sheet is used by the inspector, the live site and the download. */
+.teacher-page .t-top {
+  position: relative;
+  z-index: 3;
+  gap: 4cqi;
+}
+.teacher-page .t-sign {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.teacher-page .t-navigation {
+  max-width: 65%;
+  justify-content: flex-end;
+  min-width: 0;
+  line-height: 1.35;
+}
+.teacher-page .t-navigation :is(button, a) {
+  color: inherit;
+  text-align: center;
+  min-height: 36px;
+}
+.teacher-page .t-navigation a[aria-current],
+.teacher-page .t-navigation button[aria-current] {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+}
+.teacher-page .t-menu {
+  position: relative;
+  display: none;
+  flex: none;
+  padding: 0;
+  border: 0;
+}
+.teacher-page .t-top[data-many="true"] .t-menu {
+  display: block;
+}
+.teacher-page .t-top[data-many="true"] .t-navigation {
+  display: none;
+}
+.teacher-page .t-menu summary {
+  width: 42px;
+  height: 42px;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--wash);
+  font-size: 18px;
+}
+.teacher-page .t-menu nav {
+  display: grid;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 6;
+  border: 1px solid var(--line-t);
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 12px 32px #0002;
+  background: var(--sheet);
+  width: min(270px, 75cqi);
+  max-height: 55dvh;
+  overflow: auto;
+}
+.teacher-page .t-menu nav > * {
+  text-align: left;
+  padding: 11px 12px;
+  min-height: 42px;
+  border-radius: 8px;
+}
+.teacher-page .t-menu nav > *:is(:hover, [aria-current]) {
+  background: var(--wash);
+  color: var(--link);
+}
+.teacher-page .t-subject {
+  color: var(--link);
+}
+.teacher-page .t-hero[data-layout="center"] .t-subject,
+.teacher-page .t-hero[data-layout="text"] .t-subject {
+  justify-content: center;
+}
+.teacher-page
+  :is(
+    .t-copy,
+    .t-copy > *,
+    .t-fee,
+    .t-end,
+    .t-end > *,
+    .t-art,
+    .t-contacts,
+    .t-items > *,
+    .t-feature > *,
+    .t-two > *
+  ) {
+  min-width: 0;
+  max-width: 100%;
+}
+.teacher-page .t-copy h1 {
+  max-width: min(100%, 18ch);
+}
+.teacher-page .t-hero[data-layout="split"] h1 {
+  font-size: calc(clamp(35px, 5.75cqi, 84px) * var(--scale));
+}
+.teacher-page .t-copy p {
+  max-width: min(47ch, 100%);
+}
+.teacher-page .t-end > p {
+  max-width: min(58ch, 100%);
+}
+.teacher-page .t-part[data-tone="wash"] {
+  background: var(--wash);
+}
+.teacher-page .t-part[data-tone="wash"] .t-fee,
+.teacher-page .t-part[data-tone="wash"] .t-cards > div {
+  background: var(--sheet);
+}
+.teacher-page .t-part[data-tone="contrast"] {
+  --sheet: var(--type-base);
+  --type: var(--sheet-base);
+  --link: var(--type);
+  --line-t: color-mix(in srgb, var(--type) 18%, transparent);
+  --wash: color-mix(in srgb, var(--type) 8%, var(--sheet));
+  color: var(--type);
+  background: var(--sheet);
+}
+.teacher-page .t-part[data-space="tight"] {
+  --t-y: clamp(24px, 4cqi, 56px);
+}
+.teacher-page .t-part[data-space="airy"] {
+  --t-y: clamp(64px, 11cqi, 148px);
+}
+.teacher-page .t-action {
+  text-align: center;
+}
+.teacher-page .t-feature {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 5cqi;
+}
+.teacher-page .t-feature p {
+  margin-top: 1.2em;
+}
+.teacher-page .t-feature > :is(.emotion-cat, img) {
+  width: 100%;
+  object-fit: contain;
+  max-height: 450px;
+  border-radius: clamp(12px, 2cqi, 28px);
+}
+.teacher-page .t-items,
+.teacher-page .t-gallery {
+  display: grid;
+  gap: clamp(14px, 2cqi, 32px);
+  margin-top: clamp(24px, 4cqi, 56px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.teacher-page :is(.t-items, .t-gallery):has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.teacher-page :is(.t-items, .t-gallery):has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+.teacher-page .t-gallery figure button {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+}
+.teacher-page .t-gallery :is(img, .emotion-cat) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: clamp(10px, 1.3cqi, 22px);
+  max-height: 590px;
+}
+.teacher-page .t-gallery .emotion-cat {
+  display: grid;
+  align-items: center;
+}
+.teacher-page .t-items h3 {
+  margin: 0 0 0.45em;
+  font-size: 1.16em;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+.teacher-page .t-items p {
+  font-size: 0.92em;
+}
+.teacher-page .t-cards > div {
+  padding: clamp(20px, 3cqi, 44px);
+  background: var(--wash);
+  border-radius: clamp(14px, 1.8cqi, 26px);
+}
+.teacher-page .t-stats h3 {
+  font-family: var(--heading);
+  font-size: clamp(28px, 3.8cqi, 60px);
+  line-height: 1.04;
+  letter-spacing: var(--kern);
+  color: var(--link);
+  font-weight: var(--weight);
+  margin-bottom: 8px;
+}
+.teacher-page .t-part .t-items:is(.t-steps, .t-education) {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.teacher-page :is(.t-steps, .t-education) > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(14px, 2.4cqi, 32px);
+  padding: 1.3em 0;
+  border-top: 1px solid var(--line-t);
+}
+.teacher-page :is(.t-steps, .t-education) > div:last-child {
+  padding-bottom: 0;
+}
+.teacher-page :is(.t-steps, .t-education) p {
+  max-width: 70ch;
+}
+.teacher-page .t-steps span {
+  width: 2.5em;
+  height: 2.5em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--highlight);
+  color: var(--inverse);
+  font-size: 0.9em;
+}
+.teacher-page .t-education svg {
+  color: var(--link);
+  width: 1.7em;
+  height: 1.7em;
+}
+.teacher-page .t-lightbox {
+  position: fixed;
+  max-width: 94vw;
+  max-height: 94dvh;
+  padding: 14px;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 8px 40px #0004;
+  background: var(--sheet);
+  color: var(--type);
+  font-size: 16px;
+}
+.teacher-page .t-lightbox::backdrop {
+  background: #08090bc9;
+}
+.teacher-page .t-lightbox figure {
+  width: min(78vw, 900px);
+  max-width: 100%;
+}
+.teacher-page .t-lightbox :is(img, .emotion-cat) {
+  width: 100%;
+  height: min(68dvh, 800px);
+  object-fit: contain;
+  display: block;
+}
+.teacher-page .t-lightbox > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.teacher-page .t-lightbox button {
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 50%;
+  background: var(--wash);
+  display: grid;
+  place-items: center;
+}
+.teacher-page .t-lightbox > button {
+  margin-left: auto;
+}
+.teacher-page .t-part[data-crop="fit"] img {
+  object-fit: contain;
+  aspect-ratio: auto;
+}
+.teacher-page .t-part[data-crop="fill"] img {
+  object-fit: cover;
+  aspect-ratio: 1.2;
+}
+.teacher-page .t-part[data-crop="round"] img {
+  object-fit: cover;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  max-height: none;
+  max-width: min(480px, 100%);
+  margin: auto;
+}
+.teacher-page .t-part[data-layout="center"] :is(.t-two, .t-lesson, .t-feature) {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+  justify-items: center;
+  max-width: 62ch;
+  margin: auto;
+}
+.teacher-page .t-part[data-layout="center"] .t-fee {
+  width: min(440px, 100%);
+  text-align: center;
+  justify-items: center;
+}
+.teacher-page .t-part[data-layout="center"] .t-feature > :first-child {
+  max-width: 380px;
+}
+.teacher-page .t-part[data-layout="center"] .t-two > div {
+  width: 100%;
+}
+.teacher-page .t-part[data-layout="center"] details {
+  text-align: left;
+}
+.teacher-page .t-part[data-layout="center"] :is(.t-items, .t-gallery, h2) {
+  text-align: center;
+}
+.teacher-page
+  .t-part[data-layout="reverse"]
+  :is(.t-feature, .t-lesson, .t-two, .t-hero[data-layout="split"])
+  > :first-child {
+  order: 2;
+}
+.teacher-page .t-part[data-layout="reverse"] .t-lesson {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
+.teacher-page .t-part[data-layout="reverse"] .t-two {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.82fr);
+}
+.teacher-page .t-part[data-layout="reverse"] .t-hero[data-layout="split"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+.teacher-page .t-part[data-layout="center"] .t-hero {
+  grid-template-columns: 1fr;
+  text-align: center;
+  justify-items: center;
+}
+.teacher-page .t-part[data-layout="center"] .t-hero .t-copy {
+  align-items: center;
+}
+.teacher-page .t-part[data-layout="center"] .t-hero .t-art {
+  order: -1;
+  width: 48%;
+  max-width: 320px;
+}
+.teacher-page .t-write {
+  display: inline;
+  cursor: text;
+  outline: none;
+  border-radius: 3px;
+  white-space: pre-wrap;
+}
+.teacher-page .t-write:hover {
+  background: #718ff522;
+}
+.teacher-page .t-write:focus {
+  background: #718ff520;
+  outline: 1px dashed #7ea4ef;
+  outline-offset: 3px;
+}
+.teacher-page .t-write[data-empty="true"]::before {
+  content: attr(data-placeholder);
+  opacity: 0.5;
+}
+.teacher-page .t-edit {
+  z-index: 4;
+  right: 6px;
+  top: 6px;
+  background: #215eb3;
+}
+.teacher-page .t-part[data-kind="hero"] .t-edit {
+  top: auto;
+  bottom: 7px;
+}
+.teacher-page .t-insert {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: -15px;
+  translate: -50% 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #2768c4;
+  border: 2px solid #a9d1ff;
+  box-shadow: 0 2px 6px #0003;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    background-color 0.15s;
+  font-size: 14px;
+}
+.teacher-page .t-part:is(:hover, [data-picked="true"]) .t-insert,
+.teacher-page .t-insert:focus-visible {
+  opacity: 1;
+}
+.teacher-page .t-part .t-insert:hover {
+  background: #184e99;
+  opacity: 1;
+}
+@container sheet (max-width: 690px) {
+  .teacher-page .t-part .t-feature,
+  .teacher-page
+    .t-part[data-layout="reverse"]
+    :is(.t-lesson, .t-two, .t-hero[data-layout="split"]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+  .teacher-page .t-part .t-items,
+  .teacher-page .t-part .t-gallery,
+  .teacher-page
+    .t-part
+    :is(.t-items, .t-gallery):has(> :nth-child(2):last-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .teacher-page .t-gallery figure {
+    width: min(100%, 440px);
+    margin: auto;
+  }
+  .teacher-page .t-part .t-hero[data-layout="split"] h1 {
+    font-size: calc(clamp(33px, 8cqi, 56px) * var(--scale));
+  }
+  .teacher-page .t-part .t-hero[data-layout="split"] .t-art {
+    width: min(78%, 340px);
+  }
+  .teacher-page .t-part .t-hero[data-layout="split"] .t-art[data-photo="true"] {
+    width: 100%;
+  }
+  .teacher-page .t-part .t-hero:not([data-layout="center"]) {
+    gap: 24px;
+  }
+  .teacher-page .t-part .t-hero[data-layout="text"] .t-copy {
+    max-width: 100%;
+  }
+  .teacher-page .t-part .t-gallery:has(> :only-child) {
+    grid-template-columns: 1fr;
+  }
+  .teacher-page .t-part[data-kind="hero"] .t-edit {
+    bottom: 4px;
+  }
+}
+@media (max-width: 880px) {
+  .teacher-page .t-write {
+    pointer-events: none;
+  }
+  .teacher-page .t-edit {
+    display: none;
+  }
+  .teacher-page .t-part[data-picked="true"] .t-insert {
+    opacity: 1;
+  }
+}
+
+.teacher-page[data-theme="glass"] .t-part[data-kind="hero"] {
+  background:
+    radial-gradient(
+      60% 88% at 91% 32%,
+      color-mix(in srgb, var(--highlight) 14%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--highlight) 5%, transparent),
+      transparent 38%
+    );
+}
+.teacher-page[data-theme="glass"] .t-top {
+  border: none;
+  box-shadow: 0 1px 0 var(--line-t);
+}
+.teacher-page[data-theme="glass"] .t-subject {
+  background: color-mix(in srgb, var(--highlight) 7%, transparent);
+  border: 1px solid var(--line-t);
+  padding: 0.46em 1em;
+  border-radius: var(--corner);
+  max-width: 100%;
+}
+.teacher-page[data-theme="glass"] .t-sign > span,
+.teacher-page[data-theme="glass"] .t-primary {
+  box-shadow:
+    inset 0 1px 0 #ffffffe0,
+    inset 0 -1px 0 #0001,
+    0 6px 24px color-mix(in srgb, var(--highlight) 10%, transparent);
+}
+.teacher-page .t-primary[data-glass-host] {
+  white-space: normal;
+  height: auto;
+  gap: 0.8em;
+  border-radius: var(--corner);
+  line-height: 1.55;
+}
+.teacher-page .t-primary[data-glass-host] span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.teacher-page .t-primary[data-glass-host] svg {
+  vertical-align: middle;
+  margin-left: 0.85em;
+}
+.teacher-page[data-theme="glass"]
+  :is(.t-items > article, .t-item, .t-notice, .t-contacts a, .booking) {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--type) 9%, transparent);
+  backdrop-filter: blur(15px) saturate(135%);
 }

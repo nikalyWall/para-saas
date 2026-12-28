@@ -2,8 +2,11 @@ import { randomBytes } from "node:crypto";
 import { type DB, ok, str, digest, lockWorkspace, botReady, env } from "./db";
 import { person, lessons, slots } from "./schedule";
 import { execute, invite } from "./actions";
-import { meetingOptions, cost, local } from "./shared";
+import { meetingOptions, local } from "./shared";
 import { entitled, type Plan } from "./plans";
+import { handleInquiry, inquiries } from "./inquiries";
+import { readStudy } from "./learning";
+import { publishedApp } from "./app-state";
 import { updateTimetable } from "./workspace";
 
 export const accessDuration = 30 * 24 * 60;
@@ -14,7 +17,7 @@ type Identity = {
 };
 // The browser shares its cookie between tabs. A separate hint binds actions
 // to the diary the user actually saw, even when two pupils have the same name.
-type Viewer = Identity & { workspace: string };
+type Viewer = Identity & { workspace: string; plan: Plan };
 export const familyView = (raw: string) => digest("family-view:" + raw);
 export async function family(d: DB, raw?: string): Promise<Viewer | null> {
   if (!raw) return null;
@@ -23,13 +26,16 @@ export async function family(d: DB, raw?: string): Promise<Viewer | null> {
     "select teacher from access_keys where key_hash=$1 and kind='session' and expires>now()",
     [hash],
   );
-  if (!id || !entitled(await lockWorkspace(d, id.teacher), "portal"))
-    return null;
+  if (!id) return null;
+  const plan = await lockWorkspace(d, id.teacher);
   const identity = await d.one(
     "select teacher,student,role from access_keys where key_hash=$1 and kind='session' and expires>now()",
     [hash],
   );
-  return identity ? { ...identity, workspace: familyView(raw) } : null;
+  return identity &&
+    entitled(plan, identity.role === "parent" ? "portal" : "lessons")
+    ? { ...identity, workspace: familyView(raw), plan }
+    : null;
 }
 async function membership(d: DB, teacher: string, student: string) {
   ok(
@@ -63,11 +69,15 @@ async function storeAccess(
 export async function exchange(d: DB, raw: string) {
   const key = digest(str(raw));
   const link = await d.one(
-    "select teacher from access_keys where key_hash=$1 and kind='invite' and expires>now()",
+    "select teacher,role from access_keys where key_hash=$1 and kind='invite' and expires>now()",
     [key],
   );
   ok(
-    link && entitled(await lockWorkspace(d, link.teacher), "portal"),
+    link &&
+      entitled(
+        await lockWorkspace(d, link.teacher),
+        link.role === "parent" ? "portal" : "lessons",
+      ),
     "Приглашение недействительно. Запросите новое у преподавателя.",
     410,
   );
@@ -87,6 +97,10 @@ async function grants(d: DB, teacher: string, student: string, x: any) {
     [teacher, student, x.role, revoke],
   );
   if (revoke) {
+    await d.rows(
+      "delete from room_seats s using lessons l where s.lesson=l.id and l.teacher=$1 and l.student=$2 and s.role=$3",
+      [teacher, student, x.role],
+    );
     if (x.role === "student")
       await execute(d, await person(d, student), { action: "unlink" });
     return { ok: true };
@@ -135,6 +149,9 @@ export async function dashboard(d: DB, id: string, plan: Plan) {
     zone: me.zone,
     me,
     cards,
+    study: await readStudy(d, id),
+    inquiries: await inquiries(d, id),
+    app: portal ? await publishedApp(d, id, "teacher") : null,
     teachers: [me],
     slots: await slots(d, me),
     lessons: await lessons(d, id, true),
@@ -149,13 +166,13 @@ export async function dashboard(d: DB, id: string, plan: Plan) {
     ),
     plan,
     botReady: botReady() && portal,
-    grants: portal
+    grants: entitled(plan, "lessons")
       ? await d.rows(
           "select distinct student,role,kind from access_keys where teacher=$1 and expires>now()",
           [id],
         )
       : [],
-    last: portal
+    last: entitled(plan, "lessons")
       ? await d.rows(
           "select distinct on(student) student,body,sender,created_at from conversations where teacher=$1 order by student,id desc",
           [id],
@@ -166,10 +183,17 @@ export async function dashboard(d: DB, id: string, plan: Plan) {
 export async function crmAction(d: DB, teacher: string, plan: Plan, x: any) {
   ok(entitled(plan, "crm"), "Нужен тариф «Сайт и CRM» или «Вся Пара»");
   const cmd = x.action;
+  if (cmd === "inquiryStatus") return handleInquiry(d, teacher, x);
   if (cmd === "dashboard") return dashboard(d, teacher, plan);
   if (cmd === "timetable") return updateTimetable(d, teacher, x);
   if (["grant", "revoke", "thread", "send", "bind", "unlink"].includes(cmd)) {
-    ok(entitled(plan, "portal"), "Доступно на тарифе «Вся Пара»");
+    const extra =
+      ["bind", "unlink"].includes(cmd) ||
+      (["grant", "revoke"].includes(cmd) && x.role === "parent");
+    ok(
+      entitled(plan, extra ? "portal" : "lessons"),
+      "Доступно на тарифе «Вся Пара»",
+    );
     if (["grant", "revoke"].includes(cmd))
       return grants(d, teacher, x.student, x);
     if (["thread", "send"].includes(cmd))
@@ -218,7 +242,7 @@ export async function crmAction(d: DB, teacher: string, plan: Plan, x: any) {
     await membership(d, teacher, x.student);
   if (cmd === "propose") {
     ok(
-      plan === "full" &&
+      entitled(plan, "lessons") &&
         (await d.one(
           "select 1 from lessons l where l.id=$1 and l.teacher=$2 and l.status='planned' and (exists(select 1 from access_keys a where a.teacher=l.teacher and a.student=l.student and a.role='student' and a.kind='session' and a.expires>now()) or exists(select 1 from people p where p.id=l.student and p.chat is not null))",
           [str(x.id), teacher],
@@ -250,22 +274,20 @@ export async function portal(d: DB, a: Viewer, x: any) {
   const s = await person(d, student);
   if (x.action === "portal") {
     const card = await d.one(
-      "select homework,price from roster where teacher=$1 and student=$2",
+      "select homework from roster where teacher=$1 and student=$2",
       [teacher, student],
     );
     ok(card);
     const rows = await d.rows(
       `select id,subject,begins,ends,minutes,status,reply,proposal,proposer=$2 proposed_by_me,
-       meeting,version,fact,cost,case when status='planned' and $3::boolean then place else '' end place
+       meeting,version,fact,case when status='planned' and $3::boolean then place else '' end place
     from lessons where teacher=$1 and student=$2 order by begins desc`,
       [teacher, student, role === "student"],
     );
-    const payments = await d.rows(
-      "select amount,paid::text from payments where teacher=$1 and student=$2 order by paid desc",
-      [teacher, student],
-    );
+
     return {
       role,
+      app: await publishedApp(d, teacher, role),
       workspace: a.workspace,
       student: s.name,
       teacher: t.name,
@@ -273,13 +295,12 @@ export async function portal(d: DB, a: Viewer, x: any) {
       now: d.now.toISO(),
       zone: t.zone,
       homework: card.homework,
+      study: await readStudy(d, teacher, student),
       lessons: rows,
-      payments,
       minutes: t.info.minutes,
-      amount: cost(card.price || t.info.price, t.info.minutes),
       options: meetingOptions(t.info.format),
       linked: s.linked,
-      botReady: botReady(),
+      botReady: botReady() && entitled(a.plan, "bot"),
       starts:
         role === "student" && t.info.publish
           ? (await slots(d, t))
@@ -289,6 +310,7 @@ export async function portal(d: DB, a: Viewer, x: any) {
     };
   }
   ok(role === "student", "Изменять занятия может ученик или преподаватель");
+  if (["bind", "unlink"].includes(x.action)) ok(entitled(a.plan, "bot"));
   if (x.action === "bind") {
     ok(botReady(), "Бот ещё не подключён", 503);
     return invite(d, student);

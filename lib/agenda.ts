@@ -1,4 +1,11 @@
-import { fits, local, type Lesson, type Slot, type State } from "./shared";
+import {
+  fits,
+  local,
+  shortDate,
+  type Lesson,
+  type Slot,
+  type State,
+} from "./shared";
 import { byStart, onCalendar, isPending } from "./desk";
 
 export function weekOf(state: State, anchor: string) {
@@ -76,7 +83,7 @@ export function dateRange(from: AgendaDay["date"], to: AgendaDay["date"]) {
       : from.month !== to.month
         ? "d MMM"
         : "d";
-  return from.toFormat(left) + " – " + to.toFormat("d MMM yyyy");
+  return shortDate(from, left) + " – " + shortDate(to, "d MMM yyyy");
 }
 
 export function lessonWord(n: number) {

@@ -76,8 +76,14 @@ export async function createLesson(
   await signal(d, r.id, request ? "request" : "invite");
   return r.id as string;
 }
-export async function apply(d: DB, x: Input, me?: Person) {
-  const t = await person(d, x.teacher);
+export async function apply(
+  d: DB,
+  x: Input,
+  me?: Person,
+  publishedTeacher?: Person,
+) {
+  // A published lesson can override the standard rate and length for this request only.
+  const t = publishedTeacher ?? (await person(d, x.teacher));
   ok(t.role === "teacher" && t.info.publish, "Сейчас запись закрыта", 404);
   const start = parse(str(x.start));
   ok(

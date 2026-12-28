@@ -1,10 +1,14 @@
+import { publishedApp } from "./app-state";
+import { sitePictures, visibleSite } from "./site";
 import type { Plan } from "./plans";
 import { entitled } from "./plans";
+import { studyAccess, type SessionKeys } from "./study-access";
+import { uploadStudyPhoto, studyPhoto } from "./learning";
 import { actionRequest } from "./commands";
 import { owner } from "./account";
 import { family, portal, dashboard } from "./families";
 import { publicSite, space } from "./workspace";
-import { lockWorkspace, ok, tx } from "./db";
+import { lockWorkspace, ok, tx, paidSql, pilotMode } from "./db";
 
 // The server and the demo worker use the same finite set of operations.
 // Every user action is authorized from its own session, including projections.
@@ -12,17 +16,20 @@ export const operations = {
   action: actionRequest,
   health: async (_: null) =>
     tx(async (d) => {
-      await d.rows("select 1 from workspaces limit 0");
+      await d.rows(
+        "select w.paid_until,o.period from workspaces w join site_inquiries i on w.teacher=i.teacher join demo_orders o on o.teacher=w.teacher join studio_steps s on s.teacher=w.teacher join assignments a on a.teacher=w.teacher cross join lesson_rooms limit 0",
+      );
       return true;
     }),
-  plan: (raw: string): Promise<Plan | null> =>
+  plan: (raw: string): Promise<{ plan: Plan; active: boolean } | null> =>
     tx(async (d) => {
       const id = await owner(d, raw);
       if (!id) return null;
-      const w = await d.one("select plan from workspaces where teacher=$1", [
-        id,
-      ]);
-      return w?.plan ?? null;
+      const w = await d.one(
+        "select plan," + paidSql + " active from workspaces w where teacher=$1",
+        [id],
+      );
+      return w ? { plan: w.plan, active: !pilotMode || w.active } : null;
     }),
   space: (raw: string) =>
     tx(async (d) => {
@@ -43,7 +50,35 @@ export const operations = {
       const id = await family(d, raw);
       return id ? portal(d, id, { action: "portal" }) : null;
     }),
+  app: ({ raw, role }: { raw: string; role: "crm" | "learn" }) =>
+    tx(async (d) => {
+      if (role === "crm") {
+        const id = await owner(d, raw);
+        return id ? publishedApp(d, id, "teacher") : null;
+      }
+      const a = await family(d, raw);
+      return a ? publishedApp(d, a.teacher, a.role) : null;
+    }),
   site: (slug: string) => tx((d) => publicSite(d, slug)),
+  canStudyUpload: (input: SessionKeys & { as: string; workspace: string }) =>
+    tx(async (d) => {
+      const a = await studyAccess(d, input, input.as, input.workspace);
+      ok(a.role !== "parent" && a.workspace === input.workspace);
+      return true;
+    }),
+  saveStudyPhoto: (
+    input: SessionKeys & { as: string; workspace: string; data: string },
+  ) =>
+    tx(async (d) => {
+      const a = await studyAccess(d, input, input.as, input.workspace);
+      ok(a.workspace === input.workspace);
+      return uploadStudyPhoto(d, a, input.data);
+    }),
+  studyPhoto: (input: SessionKeys & { as: string; id: string }) =>
+    tx(async (d) => {
+      const a = await studyAccess(d, input, input.as);
+      return studyPhoto(d, a, input.id);
+    }),
   canUpload: (raw: string) =>
     tx(async (d) => {
       const id = await owner(d, raw);
@@ -72,18 +107,18 @@ export const operations = {
   picture: ({ raw, id }: { raw: string; id: string }) =>
     tx(async (d) => {
       const user = await owner(d, raw);
-      const r = await d.one(
-        `select p.data from portraits p join workspaces w on p.teacher=w.teacher where p.id=$1 and (
-       p.teacher=$2 or w.published->>'image'=$3 or w.published->'blocks' @> $4::jsonb)`,
-        [
-          id,
-          user,
-          "pic:" + id,
-          JSON.stringify([
-            { visible: true, kind: "photo", image: "pic:" + id },
-          ]),
-        ],
+      const row = await d.one(
+        `select p.teacher,case when ${paidSql} then w.published end published from portraits p join workspaces w on p.teacher=w.teacher where p.id=$1`,
+        [id],
       );
+      if (
+        !row ||
+        (row.teacher !== user &&
+          (!row.published ||
+            !sitePictures(visibleSite(row.published)).includes("pic:" + id)))
+      )
+        return null;
+      const r = await d.one("select data from portraits where id=$1", [id]);
       return r ? Buffer.from(r.data).toString("base64") : null;
     }),
 };

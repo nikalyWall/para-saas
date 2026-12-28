@@ -8,17 +8,15 @@ import {
   Clock3,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   NotebookPen,
-  Wallet,
   BookOpen,
 } from "lucide-react";
 import {
   type Lesson,
   type State,
+  shortDate,
   local,
   duration,
-  money,
   progress,
   lessonFormat,
 } from "../lib/shared";
@@ -33,7 +31,6 @@ function jumpSection(event: MouseEvent<HTMLAnchorElement>, id: string) {
     ?.querySelector("#" + id)
     ?.scrollIntoView({ block: "start" });
 }
-const sum = (list: any[], k: string) => list.reduce((v, r) => v + r[k], 0);
 const upcoming = (s: State) =>
   s.lessons.find((l) => l.status === "planned" && l.ends > s.now);
 function Place({ lesson }: { lesson: Lesson }) {
@@ -193,7 +190,7 @@ function StudentCalendar() {
               aria-pressed={choice === key}
               onClick={() => navigate(choice === key ? "week" : key)}
             >
-              {d.toFormat("ccc")}
+              {shortDate(d, "ccc")}
               <b>{d.day}</b>
               <i className={count ? "has-class" : ""} />
             </button>
@@ -342,57 +339,13 @@ export function Student() {
             )}
           </section>
         )}
-        <section className="panel stack bills" id="bills">
-          <h2>Оплата</h2>
-          {s.cards.map((c) => {
-            const owed = sum(
-                s.lessons.filter((l) => l.teacher === c.teacher),
-                "cost",
-              ),
-              payments = s.payments.filter((m) => m.teacher === c.teacher),
-              paid = sum(payments, "amount");
-            return (
-              <details key={c.teacher}>
-                <summary>
-                  <Avatar name={c.name} />
-                  <span className="grow">
-                    {c.name}
-                    <small>{c.subject}</small>
-                  </span>
-                  <b>
-                    {paid > owed ? "Аванс" : "Остаток"}{" "}
-                    {money(Math.abs(owed - paid))}
-                  </b>
-                  <ChevronDown />
-                </summary>
-                <div className="hint stack">
-                  <div className="spread">
-                    Начислено <b>{money(owed)}</b>
-                  </div>
-                  <div className="spread">
-                    Внесено <b>{money(paid)}</b>
-                  </div>
-                  {payments.map((m) => (
-                    <small className="spread" key={m.id}>
-                      {m.paid.split("-").reverse().join(".")}{" "}
-                      <b>{money(m.amount)}</b>
-                    </small>
-                  ))}
-                </div>
-              </details>
-            );
-          })}
-          {!s.cards.length && (
-            <small>Здесь появятся начисления за уроки.</small>
-          )}
-        </section>
       </div>
       <div
         className="jump"
         style={
           s.personal?.homework === false
-            ? { gridTemplateColumns: "repeat(3,1fr)" }
-            : undefined
+            ? { gridTemplateColumns: "repeat(2,1fr)" }
+            : { gridTemplateColumns: "repeat(3,1fr)" }
         }
         role="navigation"
         aria-label="В кабинете ученика"
@@ -407,10 +360,7 @@ export function Student() {
             Задания
           </a>
         )}
-        <a href="#bills" onClick={(e) => jumpSection(e, "bills")}>
-          <Wallet />
-          Оплата
-        </a>
+
         <button onClick={() => show("book")}>
           <BookOpen />
           Запись

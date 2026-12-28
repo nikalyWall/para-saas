@@ -1,0 +1,144 @@
+/* Shared by the live cabinet and the scoped, interactive landing demo. */
+[data-look="glass"] .try-app {
+  --bg: #080c16;
+  --ink: #f4f7ff;
+  --muted: #bcc9dd;
+  --surface: #121a2b;
+  --line: #c6daf520;
+  --soft: #a4c9ff14;
+  --accent: #abcfff;
+  --on-accent: #10213a;
+  --frost: #141c2ecc;
+  --glass-edge: #d6e7ff29;
+  --tint: #c3d6ff29;
+  --hero: #1a253c;
+  --hero-btn: #dcedff;
+  --hero-dim: #bdcbe4;
+  --hero-border: #c8e5ff29;
+  --hero-ghost: #ffffff12;
+  --rim: inset 0 1px #fff3, 0 9px 22px #06091933;
+  --shadow: var(--para-shadow);
+  background: var(--para-night);
+  min-height: 100dvh;
+}
+[data-look="glass"] .try-app .studio-rail .studio-tabs {
+  background: #121c32a6;
+  border: 1px solid #d6e7ff2e;
+  box-shadow: var(--rim);
+  backdrop-filter: blur(24px) saturate(148%);
+}
+[data-look="glass"] .try-app .studio-utility .desk-search,
+[data-look="glass"] .try-app .studio-profile {
+  background: #d5e6ff10;
+  border: 1px solid #dbe8ff20;
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+[data-look="glass"] .try-app .studio-rail .studio-tabs button[aria-current] {
+  background: linear-gradient(#c6e4ff26, #adcbff16), #aecaff10;
+  box-shadow:
+    inset 0 1px 1px #e6f4ff4a,
+    0 3px 8px #03081629;
+}
+[data-look="glass"]
+  .try-app
+  :is(.panel, .learn-teacher, .totals, .crm-inquiry-notice) {
+  background: var(--para-glass);
+  border: 1px solid var(--para-line);
+  box-shadow: var(--para-shadow);
+}
+[data-look="glass"] .try-app dialog {
+  background: linear-gradient(165deg, #1d2b45, #11182a);
+  border: 1px solid var(--para-line);
+  box-shadow: var(--para-shadow);
+}
+[data-look="glass"] .try-app :is(input, textarea, select) {
+  background-color: #1a253b;
+  border-color: #cfe2ff30;
+}
+[data-look="glass"] .try-app :is(.primary, .classroom-link)[data-glass-host] {
+  background: #2460d2;
+  border: 1px solid #cfe7ff40;
+  color: white;
+  height: auto;
+  min-height: 44px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  gap: 7px;
+  line-height: 1.25;
+}
+[data-look="glass"] .try-app button.soft {
+  background: #c9dcff14;
+  color: #e4edff;
+  box-shadow: inset 0 1px #ffffff18;
+}
+[data-look="glass"] .try-app .studio-tabs svg {
+  flex-shrink: 0;
+}
+[data-look="glass"] .try-app small {
+  color: #bdc9df;
+}
+[data-look="glass"] .try-app .studio-heading > button.primary {
+  padding: 10px 20px;
+}
+@media (max-width: 800px) {
+  [data-look="glass"] .try-app .studio-rail .studio-tabs {
+    background: #111b30e8;
+  }
+  [data-look="glass"] .try-app .studio-heading > button.primary {
+    padding: 8px 13px;
+    white-space: normal;
+    font-size: 13px;
+  }
+}
+[data-look="glass"] .try-app .primary[data-glass-host]:enabled:hover {
+  background: #2e6ae6;
+  color: white;
+}
+[data-look="glass"] .try-app .look-bar {
+  background: var(--frost);
+  border-color: var(--glass-edge);
+  box-shadow: var(--rim);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+[data-look="glass"] .try-app .look-tabs [data-swatch="glass"] i {
+  background: linear-gradient(
+    142deg,
+    #c1dbff,
+    #3468c9 52%,
+    #132950 54%,
+    #342853
+  );
+}
+
+[data-look="glass"] .try-app {
+  --graphite: #25344e;
+}
+[data-look="glass"]
+  .try-app
+  .try-work
+  .actions
+  button:not(.primary, .danger, .link),
+[data-look="glass"] .try-app .try-work .ledger-expand {
+  border-color: var(--glass-edge);
+  border-radius: 26px;
+  box-shadow: inset 0 1px #ffffff17;
+}
+[data-look="glass"]
+  .try-app
+  .try-work
+  .actions
+  button:not(.primary, .danger, .link):enabled:hover {
+  background-color: #334766;
+  color: #fff;
+}
+[data-look="glass"] .try-app .try-work .totals > div {
+  box-shadow: inset 0 1px #d6e7ff16;
+}
+
+[data-look="glass"] .try-app :where(p) {
+  color: var(--muted);
+}
+[data-look="glass"] .try-app .studio-person label > span {
+  flex: none;
+  white-space: nowrap;
+}

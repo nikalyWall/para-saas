@@ -12,6 +12,7 @@ import {
 import { ChevronLeft, ChevronRight, Clock3, X } from "lucide-react";
 import {
   State,
+  shortDate,
   local,
   Slot,
   type Lesson,
@@ -338,7 +339,7 @@ export function Picker({
               onPick("");
             }}
           >
-            {local(x, zone).toFormat("ccc")}
+            {shortDate(local(x, zone), "ccc")}
             <b>{local(x, zone).day}</b>
           </button>
         ))}

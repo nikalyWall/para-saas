@@ -50,13 +50,38 @@ export const owner = async () => {
       });
       return await api("space");
     },
-    async publish(w) {
-      return api("publish", {
-        distribute: true,
-        edition: legalEdition,
-        revision: w.revision,
+    async subscribe(plan) {
+      const w = await api("space");
+      return api("changeTestPlan", {
         workspace: w.teacher,
+        plan,
+        confirmTest: true,
+        period: "month",
+        previous: w.plan,
+        revision: w.revision,
+        result: "success",
+        key: crypto.randomUUID(),
       });
+    },
+    async publish(w, status = 200) {
+      return api(
+        w.active ? "publish" : "checkout",
+        {
+          ...(!w.active && {
+            plan: w.plan,
+            confirmTest: true,
+            period: "month",
+            result: "success",
+            previous: w.plan,
+            key: crypto.randomUUID(),
+          }),
+          distribute: true,
+          edition: legalEdition,
+          revision: w.revision,
+          workspace: w.teacher,
+        },
+        status,
+      );
     },
     async store(w, draft) {
       const obj = await api("save", {

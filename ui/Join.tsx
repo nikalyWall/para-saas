@@ -1,4 +1,5 @@
 "use client";
+import GlassButton from "@/components/liquid-glass/glass-button";
 import { Documents } from "./Documents";
 import { useState, useEffect } from "react";
 import { Logo, Alert } from "./Basics";
@@ -31,15 +32,17 @@ export function Join() {
             <>
               <p>
                 Приглашение от преподавателя откроет расписание, задания и общий
-                чат. Использовать ссылку можно один раз на этом устройстве.
+                чат. Ссылка одноразовая. Откройте её на устройстве, с которого
+                будете заниматься.
               </p>
-              <button
-                className="w-button bright"
+              <GlassButton
+                material="tinted"
+                className="w-button bright para-main-action"
                 onClick={enter}
                 disabled={busy}
               >
                 {busy ? "Открываем…" : "Принять приглашение"}
-              </button>
+              </GlassButton>
             </>
           ) : (
             <>
@@ -47,9 +50,14 @@ export function Join() {
                 Попросите преподавателя прислать личную ссылку для ученика или
                 родителя. Если уже вошли на этом устройстве, откройте дневник.
               </p>
-              <a className="w-button bright" href="/cabinet/learn">
-                Открыть дневник
-              </a>
+              <GlassButton material="tinted" asChild>
+                <a
+                  className="w-button bright para-main-action"
+                  href="/cabinet/learn"
+                >
+                  Открыть дневник
+                </a>
+              </GlassButton>
             </>
           )}
           <Alert error={error} />
